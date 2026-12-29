@@ -15,6 +15,7 @@ import { TIMEFRAMES, type Candle, type FeedState, type Timeframe } from '../type
 import { parseCandleCsv } from '../lib/market';
 import { formatPrice, formatQuoteAge } from '../lib/format';
 import { Toggle } from './ui';
+import MetaTraderDownload from './MetaTraderDownload';
 
 const TIMEFRAME_LABELS: Record<Timeframe, string> = {
   '1m': 'M1', '5m': 'M5', '15m': 'M15', '30m': 'M30',
@@ -96,6 +97,7 @@ export default function DataSourcesView({
       <div className="page-heading">
         <div><span className="eyebrow">MARKET DATA</span><h1>Data sources</h1><p>EUR/USD only—with the source and freshness visible at every step.</p></div>
       </div>
+      <MetaTraderDownload />
       <div className="data-privacy-banner">
         <ShieldCheck size={19} />
         <div><strong>CSV files stay in your browser.</strong><span>Public feed requests go directly from your browser to Biquote; that provider can see your IP address and the requested EUR/USD symbol. No credentials are stored.</span></div>

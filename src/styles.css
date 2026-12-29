@@ -1112,6 +1112,47 @@ tr:hover .row-action, tr:focus .row-action { opacity: 1; }
   .signal-coverage-top { align-items: center; }
 }
 
+/* MetaTrader EA download */
+.topbar-actions a.button, .mt5-download-card .button { text-decoration: none; }
+.mt5-download-card { padding: 20px; margin-bottom: 17px; border-color: #cfe0d7; box-shadow: 0 5px 18px rgba(21, 62, 47, .045); }
+.mt5-download-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 13px; }
+.mt5-download-icon { display: grid; place-items: center; width: 46px; height: 46px; color: #1d7f64; background: #e8f5ef; border-radius: 11px; }
+.mt5-download-heading h2 { color: #20372e; font-size: 18px; font-weight: 600; letter-spacing: -.35px; }
+.mt5-download-heading p { max-width: 760px; margin-top: 6px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.mt5-source-badge { padding: 5px 7px; color: #8b5d20; background: #fff5df; border: 1px solid #eddfbc; border-radius: 5px; font-family: var(--mono); font-size: 8px; font-weight: 600; white-space: nowrap; }
+.mt5-download-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 15px 0; margin-top: 15px; border-top: 1px solid #e7eee9; border-bottom: 1px solid #e7eee9; }
+.mt5-download-stats > span { display: flex; flex-direction: column; gap: 4px; color: #7c8b84; font-size: 9px; }
+.mt5-download-stats strong { color: #2c4b3e; font-family: var(--mono); font-size: 17px; font-weight: 500; }
+.mt5-download-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 15px 0; }
+.mt5-download-actions .text-button { margin-left: 3px; }
+.mt5-install-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mt5-install-grid > div { display: flex; align-items: flex-start; gap: 8px; padding: 11px; background: #f6f9f7; border: 1px solid #e6ede8; border-radius: 8px; }
+.mt5-install-grid > div > span { display: grid; place-items: center; width: 21px; height: 21px; flex-shrink: 0; color: #27775e; background: #e2f1e9; border-radius: 50%; font-family: var(--mono); font-size: 9px; }
+.mt5-install-grid p { color: #75847d; font-size: 9px; line-height: 1.55; }
+.mt5-install-grid strong { color: #3c5349; font-weight: 600; }
+.mt5-download-notes { display: grid; gap: 8px; margin-top: 13px; }
+.mt5-validity-note, .mt5-risk-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 11px; border-radius: 7px; }
+.mt5-validity-note { color: #46705f; background: #edf6f1; }
+.mt5-risk-note { color: #7c6240; background: #fff7e7; border: 1px solid #efe2c4; }
+.mt5-validity-note svg, .mt5-risk-note svg { margin-top: 1px; }
+.mt5-validity-note p, .mt5-risk-note p { font-size: 9px; line-height: 1.55; }
+.mt5-validity-note strong, .mt5-risk-note strong { font-weight: 600; }
+
+@media (max-width: 1200px) {
+  .mt5-install-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .mt5-download-card { padding: 15px; }
+  .mt5-download-heading { grid-template-columns: auto minmax(0, 1fr); }
+  .mt5-source-badge { grid-column: 1 / -1; justify-self: start; }
+  .mt5-download-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mt5-download-actions { align-items: stretch; flex-direction: column; }
+  .mt5-download-actions .button { width: 100%; }
+  .mt5-download-actions .text-button { align-self: center; margin: 3px 0 0; }
+  .mt5-install-grid { grid-template-columns: 1fr; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

@@ -49,7 +49,7 @@ const viewLabels: Record<View, string> = {
   backtest: 'Backtesting · actual history',
   strategy: 'Strategy studio',
   paper: 'Paper lab · simulated',
-  data: 'Data sources',
+  data: 'Data & MT5 downloads',
 };
 
 const navigation = [
@@ -59,7 +59,7 @@ const navigation = [
   { id: 'backtest' as View, label: 'Backtesting', icon: FlaskConical },
   { id: 'strategy' as View, label: 'Strategy studio', icon: SlidersHorizontal },
   { id: 'paper' as View, label: '72-rule paper lab', icon: ListChecks },
-  { id: 'data' as View, label: 'Data sources', icon: Database },
+  { id: 'data' as View, label: 'Data & MT5 downloads', icon: Database },
 ];
 
 function loadStrategy(): StrategyConfig {
@@ -514,6 +514,7 @@ export default function App() {
               )}
             </div>
             <span className="topbar-divider" />
+            <a className="button secondary export-button" href="/downloads/Pipwise_72_Rule_Research_EA.mq5" download aria-label="Download MQ5 Expert Advisor source" title="Download MQ5 Expert Advisor source — compilation and testing required"><FileCode2 size={15} />MQ5 EA</a>
             <button className="button secondary export-button" onClick={exportSignals}><Download size={15} />Export</button>
             <span className="topbar-avatar">FX</span>
           </div>

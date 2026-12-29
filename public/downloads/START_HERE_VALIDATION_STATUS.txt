@@ -1,0 +1,43 @@
+PIPWISE METATRADER 5 EA — START HERE
+===================================
+
+SOURCE-ONLY RESEARCH DELIVERY. NO EX5 IS INCLUDED.
+
+The MQ5 source has not been compiled with MetaEditor, attached to MetaTrader,
+run in Strategy Tester, tested with a demo or real order, or verified for
+profitability in the workspace that produced this package. Static source checks
+and web TypeScript tests are not MQL5 compilation or broker verification.
+
+PACKAGE CONTENTS
+- Pipwise_72_Rule_Research_EA.mq5: editable Expert Advisor source.
+- Pipwise_72_Rule_Catalogue.csv: all 72 rows and forced-disabled reasons.
+- Pipwise_MetaTrader_Installation_Guide.html: browser-readable full guide.
+- Pipwise_MetaTrader_Installation_Guide.md: editable full guide.
+- START_HERE_VALIDATION_STATUS.txt: this note.
+
+REQUIRED ORDER OF WORK
+1. Read the full installation guide, especially the risk and recovery sections.
+2. Copy the MQ5 into MQL5/Experts and compile it locally in MetaEditor (F7).
+3. Resolve every compiler error and review warnings.
+4. Keep EnableOrderPlacement=false while checking initialization and signals.
+5. Validate applicable rules independently in Strategy Tester and on demo.
+6. Verify both order gates, sizing, exits, session clock, reconnection,
+   metadata recovery, partial fills/closes, and manual review behavior.
+7. Only then make your own decision about any live activation.
+
+IMPORTANT RISK LIMITS
+- All rule inputs and EnableOrderPlacement default to false.
+- Every EA order request (entries, automatic/session exits and manual close)
+  requires terminal Algo Trading AND EnableOrderPlacement=true, plus the other
+  applicable account/symbol/history/session/metadata gates in the guide.
+- Turning EnableOrderPlacement off blocks exits too. To stop new entries while
+  retaining exits, keep the master input ON and turn off the RuleXX inputs.
+- 44 rows have uncompiled research evaluator drafts; 28 are forcibly disabled.
+- H2 catalogue entries are blocked in this EA.
+- No automatic stop-loss, maxBars exit, or bar-time expiration is applied.
+- A position can lose substantially more than its nominal risk amount.
+- Partial or uncertain order outcomes block further EA order requests until
+  manual account review and EA reattachment. Do not blindly resend orders.
+
+The web dashboard's simulations are separate from this EA and are not evidence
+of broker fills, EA behavior, or future performance.

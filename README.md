@@ -1,6 +1,6 @@
 # Pipwise — EUR/USD research and paper-trading dashboard
 
-Pipwise v1.3 is a responsive React + TypeScript dashboard for EUR/USD detector research, independent 72-rule historical simulations, and session-aware paper trading. It keeps **market data**, **simulated fills**, and **generated product demos** explicitly separate.
+Pipwise v1.3 is a responsive React + TypeScript dashboard for EUR/USD detector research, independent 72-rule historical simulations, session-aware paper trading, and a **source-only MetaTrader 5 EA download**. It keeps **market data**, **simulated fills**, **generated product demos**, and **real broker-order capability** explicitly separate.
 
 ## Data and evidence boundaries
 
@@ -13,7 +13,7 @@ Pipwise v1.3 is a responsive React + TypeScript dashboard for EUR/USD detector r
 | **Live rule alerts** | **Valid Biquote closed OHLC and fresh quote; nonempty calendar responses for calendar-dependent rules; stopped by default** | **Public-partial, signal-only evaluator drafts; not all-72 coverage and independent of paper trading or order routing** |
 | Simulated fallback | Deterministic generated OHLC | Product demonstration only; not live data, historical evidence, or a valid backtest input |
 
-Biquote prices are indicative MT5/CFD mid quotes, not exchange-official or executable broker prices. No real orders, credentials, backend automation, or verified profitability claims are included.
+Biquote prices are indicative MT5/CFD mid quotes, not exchange-official or executable broker prices. The web dashboard sends **no real orders** and uses no trading credentials or backend order automation. A separate downloadable MQL5 EA source can send orders on your terminal only when both terminal Algo Trading and its explicit `EnableOrderPlacement` input permit them. No credentials, backend order route, EX5 build, MetaTrader execution, or verified profitability claim is included.
 
 ## Run locally
 
@@ -35,18 +35,42 @@ npm run preview
 npm test
 npm run build
 npm audit --audit-level=high
+python3 scripts/audit_mt5_source.py
+python3 scripts/build_mt5_package.py
 git diff --check
 ```
 
 Current validation checkpoint passed:
 
-- **116/116 tests** across 16 test files, including the original foundation, public-partial Live rule alerts, Signal center regressions, and stop/time-exit removal regressions;
+- **129/129 tests** across 17 test files, including the original foundation, public-partial Live rule alerts, Signal center regressions, stop/time-exit removal regressions, and MQ5 download-source/package regressions;
 - TypeScript and the production Vite build (Vite retains its non-fatal large-chunk warning);
 - **0 npm audit vulnerabilities**;
-- dev-server smoke check returned HTTP 200;
+- MQL5 static audit: **167 definitions, 661 user calls, 429 external calls, 0 delimiter/arity issues**; the secondary transformed C++ grammar screen reported 0 error/missing nodes (neither is MetaEditor compilation);
+- all 72 MQ5 registry rows matched the TypeScript catalogue and CSV for names, flags, timeframe masks, minimum bars, reasons, notes, H2 status, and Rule 29/30 synchronization details;
+- dev-server and every download URL returned HTTP 200; production download files matched their public sources;
+- an explicit-demo browser run verified byte-identical MQ5/CSV/ZIP downloads, the 72-row guide, no public-feed requests, no console/page errors, and no horizontal overflow at 390 px (`.arena/mq5-download-browser-report.json`; UI evidence only);
 - diff and trailing-whitespace checks.
 
 Coverage includes indicator math, original detector filters, independent multi-timeframe Signal center detection and provenance, coverage/warm-up/stale states, causal catalogue evaluators, hidden-future prefix comparisons for every evaluator, all 72 historical rows, synchronized lookback/gap rejection, Rule 29 BUY/SELL cancellation, Rule 30 immediate confirmation, selection migration, delayed-companion evaluation keys, accounting reconciliation, open-position marks, session-cutoff approximations, CSV interval validation, Biquote response validation, open-candle exclusion, backfilled metadata, stale/closed detection, and paper exits. Exit regressions prove that stop-only and maxBars/time-only candles remain open, same-bar stop/target touches may close at target, a real catalogue position remains open beyond its former bar limit, and target/mean/opposite/manual/session outcomes remain distinct.
+
+The MQ5 tests separately verify source structure for all 72 inputs/registry rows, 44 evaluator definitions, 28 forced-disabled reasons, default-off rule and master order inputs, terminal-plus-EA gates on every order path, zero requested SL/TP, H2 and Rule 29/30 synchronization safeguards, broker-clock/manual-close checks, identifier/history reconciliation, retcode classification, metadata-gated exits, CSV counts, guide coverage, and exact stored-ZIP content freshness. They are **not** an MQL5 compiler or runtime test. No MetaEditor, Strategy Tester, MetaTrader, demo-order, real-order, or profitability verification has been performed.
+
+## MetaTrader 5 EA download
+
+Open **Data & MT5 downloads** and use the **MetaTrader 5 Expert Advisor** card for the MQ5 source, 72-row CSV, installation guide, and ZIP. The separate EA is intentionally source-only and uncompiled:
+
+- all **72 catalogue rows** appear in the source and CSV;
+- **44 implemented evaluator drafts** (rules 13–15, 19–24, 26–60) default OFF;
+- **28 rows** (1–12, 16–18, 25, 61–72) are forcibly disabled with reasons;
+- H2 catalogue variants are blocked in the EA, including otherwise implemented rows;
+- Rule 29 uses M5 with at least 21 completed H1 bars and a 13-bar alignment window; Rule 30 uses M15 with at least 51 completed H4 bars and a two-bar touch/confirmation window;
+- the 16 public signal-only web drafts are not represented as ported catalogue evaluators;
+- **every EA order request**—entries, automatic/session exits, and manual close—requires terminal Algo Trading **and** `EnableOrderPlacement = true`, plus the applicable account/program, connection, symbol, volume, metadata, session, history, and per-rule gates;
+- turning the master order input off blocks exits too; to stop new entries while retaining exits, keep it ON and turn off the applicable per-rule inputs;
+- no stop-loss, maxBars, or time expiration is applied; retained target/mean/custom/opposite, session, and manual exits follow the download guide when the master gates permit;
+- disconnected position lookup, unknown comments, and uncertain/partial order outcomes fail closed pending identifier/history reconciliation and manual review.
+
+The EA uses the broker's own history and quotes. Web backtests are not evidence of EA fills or profitability. Read the guide and complete local MetaEditor/Strategy Tester/demo validation before any live decision. The guide and package explicitly record that compilation and runtime validation remain outstanding.
 
 ## Verified connection state — 29 December 2026 UTC
 
@@ -238,7 +262,7 @@ The **72-rule paper lab** encodes every numbered entry/exit definition from the 
 - Selecting a blocked definition alone opens zero paper positions. Static CSV mode also keeps automatic entries disabled; live paper entries require a fresh Biquote feed.
 - Minimum warm-up history is enforced. Rule 39 needs 201 closes; a short window remains blocked with an explicit reason.
 - Paper entries are simulated mid-price fills plus slippage and a separate round-trip cost. They are not broker executions.
-- Stop and maxBars/time exits are disabled in the simulation engine; stop levels remain risk-sizing references only. Target, mean/custom-signal, session-cutoff, and explicit manual exits remain. The existing position cap is unchanged, margin/leverage is not modeled, and no real orders are sent.
+- Stop and maxBars/time exits are disabled in the simulation engine; stop levels remain risk-sizing references only. Target, mean/custom-signal, session-cutoff, and explicit manual exits remain. The existing position cap is unchanged, margin/leverage is not modeled, and this web paper engine sends no real orders. The separate MT5 download is not connected to this simulation state.
 - Entries and open positions follow the guide’s New York cutoff/reopening, including DST and weekend flattening. Earlier broker-specific closes are not inferred.
 - In-app alarms record entries, exits, settings, and data changes. Browser notifications require permission and only run while the client is open.
 - The paper lab is forward/session monitoring. The separate Backtesting view provides the independent historical simulations described above.
@@ -266,6 +290,8 @@ time,open,high,low,close,volume
 src/
   components/
     BacktestView.tsx     Actual-source 72-rule comparison, details, and exports
+    MetaTraderDownload.tsx
+                         MQ5/CSV/guide/ZIP download card and validation warnings
     LiveRuleFeedView.tsx Public-partial readiness, timeframe state, and signal log
     Overview.tsx         Market overview without demo-derived historical metrics
     SignalsView.tsx      Multi-timeframe Signal center and coverage panel
