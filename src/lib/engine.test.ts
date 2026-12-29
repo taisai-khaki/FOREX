@@ -103,13 +103,32 @@ describe('trade evaluation and backtesting', () => {
     expect(trade.pnlR).toBeCloseTo(2);
   });
 
-  it('resolves same-bar stop/target conflicts conservatively to the stop', () => {
+  it('keeps a stop-only position active instead of realizing a loss', () => {
+    const candles = Array.from({ length: 13 }, (_, i) => candle(i * 3600000, 100, 100, 100, 100));
+    candles[11] = candle(11 * 3600000, 100, 105, 94, 100);
+    const trade = evaluateSignal(candles, entrySignal, 10);
+    expect(trade.status).toBe('active');
+    expect(trade.exitIndex).toBe(12);
+    expect(trade.exitPrice).toBe(100);
+    expect(trade.pnlR).toBe(0);
+  });
+
+  it('ignores maxBars and keeps a time-only position active', () => {
+    const candles = Array.from({ length: 16 }, (_, i) => candle(i * 3600000, 100, 101, 99, 100));
+    const trade = evaluateSignal(candles, entrySignal, 2);
+    expect(trade.status).toBe('active');
+    expect(trade.exitIndex).toBe(15);
+    expect(trade.exitPrice).toBe(100);
+  });
+
+  it('allows the target to close when stop and target share a candle', () => {
     const candles = Array.from({ length: 13 }, (_, i) => candle(i * 3600000, 100, 100, 100, 100));
     candles[11] = candle(11 * 3600000, 100, 111, 94, 100);
     const trade = evaluateSignal(candles, entrySignal, 2);
-    expect(trade.status).toBe('stop');
-    expect(trade.exitPrice).toBe(95);
-    expect(trade.pnlR).toBe(-1);
+    expect(trade.status).toBe('target');
+    expect(trade.exitIndex).toBe(11);
+    expect(trade.exitPrice).toBe(110);
+    expect(trade.pnlR).toBe(2);
   });
 
   it('keeps backtest equity reconciled and entries non-overlapping', () => {

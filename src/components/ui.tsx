@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowDownRight, ArrowUpRight, X } from 'lucide-react';
-import type { Pair } from '../types';
+import type { Pair, TradeStatus } from '../types';
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
@@ -84,8 +84,8 @@ export function Modal({ title, eyebrow, onClose, children, wide = false }: {
   );
 }
 
-export function StatusPill({ status }: { status: 'active' | 'target' | 'stop' | 'expired' }) {
-  const labels = { active: 'Monitoring', target: 'Target hit', stop: 'Stop hit', expired: 'Time exit' };
+export function StatusPill({ status }: { status: TradeStatus }) {
+  const labels = { active: 'Monitoring', target: 'Target hit' };
   return <span className={`status-pill status-${status}`}><span />{labels[status]}</span>;
 }
 

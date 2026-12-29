@@ -21,7 +21,7 @@ export default function SignalModal({ signal, trade, dataKind, onClose }: {
       <div className="modal-metrics-grid">
         <div><span>Confidence</span><strong>{signal.confidence}%</strong></div>
         <div><span>Entry</span><strong>{formatPrice(signal.entry, pair)}</strong></div>
-        <div><span>Stop loss</span><strong className="loss-text">{formatPrice(signal.stopLoss, pair)}</strong></div>
+        <div><span>Risk reference · no stop exit</span><strong className="loss-text">{formatPrice(signal.stopLoss, pair)}</strong></div>
         <div><span>Take profit</span><strong className="profit-text">{formatPrice(signal.takeProfit, pair)}</strong></div>
       </div>
       <div className="modal-section">

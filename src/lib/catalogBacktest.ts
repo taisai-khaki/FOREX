@@ -16,6 +16,7 @@ import {
   validatePaperSettings,
   type PaperDataKind,
   type PaperPosition,
+  type PaperPositionStatus,
   type PaperSettings,
 } from './paperTrading';
 
@@ -255,7 +256,7 @@ export function runCatalogBacktest(
     index: number,
     time: number,
     reason: string,
-    status: 'stop' | 'target' | 'time' | 'mean' | 'opposite' | 'manual',
+    status: Exclude<PaperPositionStatus, 'open'>,
     sessionApproximation = false,
   ) => {
     if (!position) return;
@@ -279,13 +280,13 @@ export function runCatalogBacktest(
 
     if (position) {
       if (!openGate.open) {
-        closeAt(candle.open, index, candle.time, `${openGate.reason}; closed-session bar-open approximation`, 'time', true);
+        closeAt(candle.open, index, candle.time, `${openGate.reason}; closed-session bar-open approximation`, 'session', true);
         exited = true;
       } else if (sessionBoundary) {
-        // OHLC cannot sequence a stop/target and the 16:55 cutoff inside one bar.
+        // OHLC cannot sequence a retained exit and the 16:55 cutoff inside one bar.
         // Do not claim that sequence: use a visible close-price approximation and skip re-entry.
         const gateReason = !beforeCloseGate.open ? beforeCloseGate.reason : closeGate.reason;
-        closeAt(candle.close, index, closeTime, `${gateReason}; cutoff inside bar—close-price approximation, intrabar sequence unavailable`, 'time', true);
+        closeAt(candle.close, index, closeTime, `${gateReason}; cutoff inside bar—close-price approximation, intrabar sequence unavailable`, 'session', true);
         exited = true;
       } else {
         const decision = evaluatePaperExit(position, candle, index, evaluator);

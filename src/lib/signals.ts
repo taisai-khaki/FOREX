@@ -38,7 +38,7 @@ export function validateStrategy(config: StrategyConfig): string | null {
     return 'Use a bullish RSI from 50–72 and a lower bearish RSI from 28–50.';
   }
   if (!Number.isFinite(config.minConfidence) || config.minConfidence < 50 || config.minConfidence > 95) return 'Minimum confidence must be between 50 and 95.';
-  if (!Number.isFinite(config.stopAtr) || config.stopAtr <= 0 || !Number.isFinite(config.rewardRisk) || config.rewardRisk <= 0) return 'Stop and target values must be positive.';
+  if (!Number.isFinite(config.stopAtr) || config.stopAtr <= 0 || !Number.isFinite(config.rewardRisk) || config.rewardRisk <= 0) return 'Risk-reference and target values must be positive.';
   if (!Number.isFinite(config.riskPercent) || config.riskPercent <= 0 || config.riskPercent > 100) return 'Risk per trade must be greater than 0 and no more than 100%.';
   if (!['BOTH', 'BUY', 'SELL'].includes(config.direction)) return 'Choose a valid direction filter.';
   return null;
@@ -137,47 +137,39 @@ export function analyzeMarket(
   return { signal, latest, previous, bias };
 }
 
-/** Evaluates only bars after entry. If stop and target share a bar, stop is assumed first (conservative). */
+/**
+ * Evaluates every later available bar and closes only when the profit target is
+ * hit. Stop price is a sizing reference, not an exit. The legacy maxBars argument
+ * remains for call compatibility but never limits evaluation or forces an exit.
+ * While active, exitIndex/exitTime/exitPrice are the latest mark, not a close.
+ */
 export function evaluateSignal(
   candles: Candle[],
   signal: Signal,
-  maxBars = 24,
+  _maxBars = 24,
   riskAmount = 0,
   balanceAfter = 0,
 ): Trade {
   const riskPerUnit = Math.abs(signal.entry - signal.stopLoss);
-  const finalIndex = Math.min(candles.length - 1, signal.entryIndex + maxBars);
-  let status: Trade['status'] = finalIndex < signal.entryIndex + maxBars ? 'active' : 'expired';
+  const finalIndex = candles.length - 1;
+  let status: Trade['status'] = 'active';
   let exitIndex = finalIndex;
   let exitPrice = candles[finalIndex]?.close ?? signal.entry;
 
-  for (let i = signal.entryIndex + 1; i <= finalIndex; i += 1) {
+  for (let i = signal.entryIndex + 1; i < candles.length; i += 1) {
     const candle = candles[i];
-    const hitStop = signal.direction === 'BUY'
-      ? candle.low <= signal.stopLoss
-      : candle.high >= signal.stopLoss;
     const hitTarget = signal.direction === 'BUY'
       ? candle.high >= signal.takeProfit
       : candle.low <= signal.takeProfit;
+    if (!hitTarget) continue;
 
-    if (hitStop || hitTarget) {
-      const gapOpen = signal.direction === 'BUY'
-        ? candle.open <= signal.stopLoss || candle.open >= signal.takeProfit
-        : candle.open >= signal.stopLoss || candle.open <= signal.takeProfit;
-      if (hitStop) {
-        status = 'stop';
-        exitPrice = gapOpen && (signal.direction === 'BUY' ? candle.open <= signal.stopLoss : candle.open >= signal.stopLoss)
-          ? candle.open
-          : signal.stopLoss;
-      } else {
-        status = 'target';
-        exitPrice = gapOpen && (signal.direction === 'BUY' ? candle.open >= signal.takeProfit : candle.open <= signal.takeProfit)
-          ? candle.open
-          : signal.takeProfit;
-      }
-      exitIndex = i;
-      break;
-    }
+    status = 'target';
+    exitIndex = i;
+    const gapOpen = signal.direction === 'BUY'
+      ? candle.open >= signal.takeProfit
+      : candle.open <= signal.takeProfit;
+    exitPrice = gapOpen ? candle.open : signal.takeProfit;
+    break;
   }
 
   const pnlR = riskPerUnit === 0 ? 0 : ((signal.direction === 'BUY' ? 1 : -1) * (exitPrice - signal.entry)) / riskPerUnit;

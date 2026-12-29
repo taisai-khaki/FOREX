@@ -81,10 +81,10 @@ export default function StrategyView({ strategy, onSave, pair, timeframe, candle
           </section>
 
           <section className="card form-section">
-            <div className="form-section-heading"><span><ShieldCheck size={18} /></span><div><h2>Risk & exit rules</h2><p>Volatility sets the stop; your R multiple sets the target.</p></div></div>
+            <div className="form-section-heading"><span><ShieldCheck size={18} /></span><div><h2>Risk & target rules</h2><p>Volatility sets a risk-sizing reference; your R multiple sets the profit target. Stop and time exits are disabled.</p></div></div>
             <div className="form-grid three-columns">
               <NumberField label="ATR period" value={draft.atrPeriod} min={2} max={50} onChange={(value) => update('atrPeriod', value)} />
-              <NumberField label="Stop distance" hint="× ATR" value={draft.stopAtr} min={0.2} max={5} step={0.1} onChange={(value) => update('stopAtr', value)} />
+              <NumberField label="Risk-reference distance" hint="× ATR · sizing only" value={draft.stopAtr} min={0.2} max={5} step={0.1} onChange={(value) => update('stopAtr', value)} />
               <NumberField label="Reward : risk" hint="R" value={draft.rewardRisk} min={0.2} max={10} step={0.1} onChange={(value) => update('rewardRisk', value)} />
             </div>
             <div className="range-field"><div><span>Risk per trade</span><strong>{draft.riskPercent.toFixed(1)}% <small>of current equity</small></strong></div><input aria-label="Risk per trade" type="range" min="0.1" max="5" step="0.1" value={draft.riskPercent} onChange={(event) => update('riskPercent', Number(event.target.value))} /><div className="range-labels"><span>Conservative · 0.1%</span><span>Aggressive · 5%</span></div></div>
@@ -98,14 +98,14 @@ export default function StrategyView({ strategy, onSave, pair, timeframe, candle
             <div className="plain-rule-list">
               <div><span><TrendingUp size={16} /></span><p>For a <strong>BUY</strong>, price and EMA {draft.fastEma} must be above EMA {draft.slowEma}.</p></div>
               <div><span><Activity size={16} /></span><p>RSI must be <strong>≥ {draft.rsiBuy}</strong> for buys or <strong>≤ {draft.rsiSell}</strong> for sells, with matching MACD histogram direction.</p></div>
-              <div><span><Crosshair size={16} /></span><p>Enter at candle close. Stop at <strong>{draft.stopAtr} × ATR</strong>; target at <strong>{draft.rewardRisk}R</strong>.</p></div>
+              <div><span><Crosshair size={16} /></span><p>Enter at candle close. Risk reference at <strong>{draft.stopAtr} × ATR</strong> (sizing only); profit target at <strong>{draft.rewardRisk}R</strong>. No stop or time exit.</p></div>
               <div><span><ShieldCheck size={16} /></span><p>Only show setups scoring at least <strong>{draft.minConfidence}%</strong>. Risk <strong>{draft.riskPercent}%</strong> in this original-strategy risk model.</p></div>
             </div>
           </section>
           <section className="card setup-preview-card">
             <div className="card-header"><div><h2>Setup preview</h2><p>Draft rules · latest closed candle · {sourceLabel}</p></div><PairBadge pair={pair} small /></div>
             <div className="setup-preview-market"><div><strong>{pair}</strong><span>{timeframe} · {formatPrice(candles[candles.length - 1].close, pair)}</span></div>{analysis.signal ? <DirectionBadge direction={analysis.signal.direction} /> : <span className="neutral-badge">NO SETUP</span>}</div>
-            {analysis.signal ? <><div className="setup-preview-confidence"><span>Rule strength</span><strong>{analysis.signal.confidence}%</strong></div><div className="meter"><i style={{ width: `${analysis.signal.confidence}%` }} /></div><div className="setup-preview-levels"><span>Entry<strong>{formatPrice(analysis.signal.entry, pair)}</strong></span><span>Stop<strong>{formatPrice(analysis.signal.stopLoss, pair)}</strong></span><span>Target<strong>{formatPrice(analysis.signal.takeProfit, pair)}</strong></span></div></> : <div className="setup-preview-empty"><Check size={18} /><p>No forced signals. This candle does not pass every draft rule.</p></div>}
+            {analysis.signal ? <><div className="setup-preview-confidence"><span>Rule strength</span><strong>{analysis.signal.confidence}%</strong></div><div className="meter"><i style={{ width: `${analysis.signal.confidence}%` }} /></div><div className="setup-preview-levels"><span>Entry<strong>{formatPrice(analysis.signal.entry, pair)}</strong></span><span>Risk ref.<strong>{formatPrice(analysis.signal.stopLoss, pair)}</strong></span><span>Target<strong>{formatPrice(analysis.signal.takeProfit, pair)}</strong></span></div></> : <div className="setup-preview-empty"><Check size={18} /><p>No forced signals. This candle does not pass every draft rule.</p></div>}
           </section>
           <div className="strategy-tip"><Info size={17} /><p><strong>Avoid overfitting.</strong> Save your rules, test one period, then validate on a different out-of-sample EUR/USD period.</p></div>
         </aside>

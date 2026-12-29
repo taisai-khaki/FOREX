@@ -4,7 +4,7 @@ import { PIP } from './ruleIndicators';
 import type { CatalogEvaluator, CatalogSignal, ExitPositionView, RuleExitKind } from './ruleEngine';
 
 export type PaperDataKind = 'biquote' | 'csv' | 'demo';
-export type PaperPositionStatus = 'open' | 'stop' | 'target' | 'time' | 'mean' | 'opposite' | 'manual';
+export type PaperPositionStatus = 'open' | 'target' | 'mean' | 'opposite' | 'manual' | 'session';
 export type PaperAlarmKind = 'entry' | 'exit' | 'info' | 'warning';
 
 export interface PaperSettings {
@@ -197,18 +197,17 @@ export function closePaperPosition(
   };
 }
 
-function gapAwarePrice(position: PaperPosition, candle: { open: number }, level: number, kind: 'stop' | 'target'): number {
-  if (kind === 'stop') {
-    return position.direction === 'BUY'
-      ? candle.open <= level ? candle.open : level
-      : candle.open >= level ? candle.open : level;
-  }
+function gapAwarePrice(position: PaperPosition, candle: { open: number }, level: number): number {
   return position.direction === 'BUY'
     ? candle.open >= level ? candle.open : level
     : candle.open <= level ? candle.open : level;
 }
 
-/** Evaluate exits only on bars after entry; ambiguous stop/target bars resolve to stop. */
+/**
+ * Evaluate retained exits only on bars after entry. Stop price and maxBars are
+ * source/risk references only: neither can close a position. Target, mean and
+ * rule-specific opposite-signal exits remain available.
+ */
 export function evaluatePaperExit(
   position: PaperPosition,
   candle: { open: number; high: number; low: number; close: number; time: number },
@@ -216,22 +215,19 @@ export function evaluatePaperExit(
   evaluator: CatalogEvaluator,
 ): PaperExitDecision | null {
   if (index <= position.entryIndex) return null;
-  const stopHit = position.direction === 'BUY' ? candle.low <= position.stopLoss : candle.high >= position.stopLoss;
   const targetHit = position.takeProfit !== null && (position.direction === 'BUY' ? candle.high >= position.takeProfit : candle.low <= position.takeProfit);
-  if (stopHit || targetHit) {
-    const useStop = stopHit;
-    const level = useStop ? position.stopLoss : position.takeProfit!;
+  if (targetHit) {
     return {
-      marketPrice: gapAwarePrice(position, candle, level, useStop ? 'stop' : 'target'),
-      reason: useStop ? 'Stop hit (same-bar conflicts resolve to stop)' : 'Target hit',
-      status: useStop ? 'stop' : 'target',
+      marketPrice: gapAwarePrice(position, candle, position.takeProfit!),
+      reason: 'Target hit',
+      status: 'target',
     };
   }
   if (position.centerPrice !== null) {
     const centerHit = position.direction === 'BUY' ? candle.low <= position.centerPrice : candle.high >= position.centerPrice;
     if (centerHit) {
       return {
-        marketPrice: gapAwarePrice(position, candle, position.centerPrice, 'target'),
+        marketPrice: gapAwarePrice(position, candle, position.centerPrice),
         reason: 'Mean/centre exit',
         status: 'mean',
       };
@@ -239,9 +235,6 @@ export function evaluatePaperExit(
   }
   const customReason = evaluator.customExit(position, index);
   if (customReason) return { marketPrice: candle.close, reason: customReason, status: 'opposite' };
-  if (position.maxBars !== null && index - position.entryIndex >= position.maxBars) {
-    return { marketPrice: candle.close, reason: `Time exit after ${position.maxBars} bars`, status: 'time' };
-  }
   return null;
 }
 

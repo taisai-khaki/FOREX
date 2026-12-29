@@ -215,7 +215,7 @@ function makeSignal(context: RuleContext, rule: RuleDefinition, direction: Direc
       : entry + sign * actualStopDistance * (options.targetR ?? 2);
   const validStop = finite(entry, stopLoss) && actualStopDistance > 0 && (direction === 'BUY' ? stopLoss < entry : stopLoss > entry);
   const validTarget = targetPrice === null || (finite(targetPrice) && (direction === 'BUY' ? targetPrice > entry : targetPrice < entry));
-  if (!validStop || !validTarget) return none('Setup skipped because its stop or target is on the wrong side of the entry.');
+  if (!validStop || !validTarget) return none('Setup skipped because its risk reference or target is on the wrong side of the entry.');
   return {
     status: 'signal',
     signal: {
@@ -1433,7 +1433,7 @@ export class CatalogEvaluator {
     return evaluator({ candles: this.candles, index, timeframe: this.timeframe, cache: this.cache, synchronized: this.synchronized }, rule);
   }
 
-  /** Rule-specific exit conditions not covered by stop/target/time/mean handling. */
+  /** Rule-specific exits retained alongside target/mean handling; stop and bar-time exits are disabled. */
   customExit(position: ExitPositionView, index = this.candles.length - 1): string | null {
     if (index <= position.entryIndex || index >= this.candles.length) return null;
     const context: RuleContext = { candles: this.candles, index, timeframe: this.timeframe, cache: this.cache, synchronized: this.synchronized };

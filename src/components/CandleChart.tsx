@@ -128,7 +128,7 @@ export default function CandleChart({ candles, pair, fastPeriod, slowPeriod, sig
             {([
               ['TP', signal.takeProfit, 'target-level'],
               ['ENTRY', signal.entry, 'entry-level'],
-              ['SL', signal.stopLoss, 'stop-level'],
+              ['RISK REF', signal.stopLoss, 'stop-level'],
             ] as const).map(([label, value, className]) => (
               <g key={label} className={className}>
                 <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(value)} y2={y(value)} />

@@ -409,7 +409,7 @@ export default function App() {
         ...(coverage ? [coverage] : []),
       ];
     });
-    const header = ['time', 'pair', 'timeframe', 'side', 'entry', 'stop', 'target', 'confidence', 'status', 'pnl_r', 'source', ...(exportingSignalCenter ? ['coverage'] : [])];
+    const header = ['time', 'pair', 'timeframe', 'side', 'entry', 'risk_reference', 'target', 'confidence', 'status', 'pnl_r', 'source', ...(exportingSignalCenter ? ['coverage'] : [])];
     const csv = [header.join(','), ...rows.map((row) => row.join(','))].join('\n');
     downloadText(csv, exportingSignalCenter ? 'pipwise-eurusd-signal-center-history.csv' : 'pipwise-eurusd-signal-history.csv');
     setToast(`${exportTrades.length} EUR/USD detector events exported with their ${exportingSignalCenter ? 'per-timeframe source and coverage' : 'data source'}.`);
@@ -597,13 +597,13 @@ export default function App() {
               <div><Activity size={19} /><h3>1. Trend</h3><p>For buys, price and the fast EMA must be above the slow EMA. Sells require the inverse alignment.</p></div>
               <div><Radio size={19} /><h3>2. Momentum</h3><p>RSI must pass your bullish or bearish threshold without entering the extreme 72/28 rejection zone.</p></div>
               <div><SlidersHorizontal size={19} /><h3>3. Confirmation</h3><p>The MACD histogram must match the setup direction. Confidence measures rule strength, not win probability.</p></div>
-              <div><ShieldCheck size={19} /><h3>4. Risk</h3><p>Stop distance is ATR × your multiplier. Target distance is stop distance × your reward/risk setting.</p></div>
+              <div><ShieldCheck size={19} /><h3>4. Risk</h3><p>Risk-reference distance is ATR × your multiplier and is used for sizing, not a stop exit. Target distance is that reference distance × your reward/risk setting.</p></div>
             </div>
             <h3>Catalogue backtest assumptions</h3>
             <ul className="docs-list">
               <li>Each of the 72 rows is an independent simulation, not a combined portfolio; blocked and not-applicable rows remain visible.</li>
               <li>Entries use the signal candle’s close plus explicit slippage; only later candles can produce an exit.</li>
-              <li>If stop and target are both touched inside one ordinary candle, the stop is assumed first. Open risk is marked at each close.</li>
+              <li>Stop levels are risk-sizing references, not automatic exits; maxBars/time expiration is disabled. A target may close even if the stop level is touched in the same candle. Unresolved positions remain open and are marked at each close.</li>
               <li>Configured round-trip costs and slippage are included, but fills remain simulated. Session-cutoff bars use labeled conservative approximations because OHLC cannot reconstruct their intrabar sequence.</li>
               <li>Only validated Biquote or CSV history is accepted. Generated demo candles, fictional period labels, and automatic demo substitution are excluded.</li>
             </ul>

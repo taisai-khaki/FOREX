@@ -93,6 +93,46 @@ describe('catalogue historical backtests', () => {
     expect(result.finalBalance).toBeCloseTo(result.initialBalance + result.unrealizedPnl, 8);
   });
 
+  it('keeps a real rule position open through stop-only and maxBars candles, then allows a same-bar target', () => {
+    const interval = 15 * 60_000;
+    const candles = series(60, '15m', Date.parse('2026-12-24T14:00:00Z')).map((candle) => ({ ...candle, open: 1.1, high: 1.101, low: 1.099, close: 1.1 }));
+    candles[59] = { ...candles[59], open: 1.102, high: 1.1035, low: 1.1005, close: 1.103 };
+    const entry = runCatalogBacktest(candles, 31, '15m', DEFAULT_PAPER_SETTINGS, 'csv');
+    const open = entry.openPosition!;
+    expect(open.entryIndex).toBe(59);
+    expect(open.takeProfit).not.toBeNull();
+
+    const quiet = Array.from({ length: 14 }, (_, index) => {
+      const mid = open.entry;
+      return {
+        time: candles[candles.length - 1].time + (index + 1) * interval,
+        open: mid,
+        high: mid + 0.00001,
+        low: index === 0 ? open.stopLoss - 0.0001 : mid - 0.00001,
+        close: mid,
+        volume: 1000,
+      };
+    });
+    const unresolved = runCatalogBacktest([...candles, ...quiet], 31, '15m', DEFAULT_PAPER_SETTINGS, 'csv');
+    expect(unresolved.totalTrades).toBe(0);
+    expect(unresolved.openTrades).toBe(1);
+    expect(unresolved.openPosition).toMatchObject({ entryIndex: 59, status: 'open', exitIndex: null, exitReason: null });
+
+    const lastQuiet = quiet[quiet.length - 1];
+    const bothLevels = {
+      time: lastQuiet.time + interval,
+      open: open.entry,
+      high: open.takeProfit! + 0.0001,
+      low: open.stopLoss - 0.0001,
+      close: open.entry,
+      volume: 1000,
+    };
+    const targeted = runCatalogBacktest([...candles, ...quiet, bothLevels], 31, '15m', DEFAULT_PAPER_SETTINGS, 'csv');
+    expect(targeted.openPosition).toBeNull();
+    expect(targeted.trades).toHaveLength(1);
+    expect(targeted.trades[0]).toMatchObject({ status: 'target', exitIndex: candles.length + quiet.length, exitReason: 'Target hit' });
+  });
+
   it('uses an explicit approximation instead of inventing a Friday cutoff sequence', () => {
     const entryOpen = Date.parse('2026-12-18T20:00:00Z'); // Friday 15:00 New York
     const candles = series(60, '1h', entryOpen - 58 * HOUR).map((candle) => ({ ...candle, open: 1.1, high: 1.101, low: 1.099, close: 1.1 }));
@@ -103,6 +143,7 @@ describe('catalogue historical backtests', () => {
     expect(result.trades[0].entryIndex).toBe(58);
     expect(result.trades[0].exitIndex).toBe(59);
     expect(result.trades[0].exitReason).toContain('close-price approximation');
+    expect(result.trades[0].status).toBe('session');
     expect(result.sessionApproximateExits).toBe(1);
     expect(result.sessionBoundaryBars).toBeGreaterThan(0);
   });

@@ -3,6 +3,7 @@ import type { CatalogSignal } from './ruleEngine';
 import type { CatalogEvaluator } from './ruleEngine';
 import {
   DEFAULT_PAPER_SETTINGS,
+  closeManually,
   closePaperPosition,
   emptyPaperState,
   evaluatePaperExit,
@@ -93,19 +94,50 @@ describe('paper position accounting', () => {
     expect(closed.position.balanceAfter).toBe(closed.balance);
   });
 
-  it('never exits on the entry bar and resolves same-bar stop/target conflict to stop', () => {
+  it('never exits on the entry bar and lets target win a same-bar stop/target touch', () => {
     const position = openPaperPosition(signal(), 'EMA crossover', 'demo', 10000, DEFAULT_PAPER_SETTINGS)!;
     const candle = { open: 1.1, high: 1.103, low: 1.0985, close: 1.101, time: 2000 };
     expect(evaluatePaperExit(position, candle, 0, evaluator)).toBeNull();
     const decision = evaluatePaperExit(position, candle, 1, evaluator);
-    expect(decision?.status).toBe('stop');
-    expect(decision?.marketPrice).toBeCloseTo(1.099);
+    expect(decision?.status).toBe('target');
+    expect(decision?.marketPrice).toBeCloseTo(1.102);
   });
 
-  it('supports time exits and rejects invalid risk settings', () => {
-    const position = openPaperPosition(signal({ takeProfit: null, stopLoss: 1.09, maxBars: 2 }), 'EMA crossover', 'demo', 10000, DEFAULT_PAPER_SETTINGS)!;
-    const decision = evaluatePaperExit(position, { open: 1.1, high: 1.101, low: 1.095, close: 1.1005, time: 3000 }, 2, evaluator);
-    expect(decision?.status).toBe('time');
+  it('keeps a stop-only candle open because stop price is only a risk reference', () => {
+    const position = openPaperPosition(signal({ takeProfit: null, maxBars: null }), 'EMA crossover', 'demo', 10000, DEFAULT_PAPER_SETTINGS)!;
+    const candle = { open: 1.1, high: 1.1005, low: 1.0985, close: 1.099, time: 2000 };
+    expect(evaluatePaperExit(position, candle, 1, evaluator)).toBeNull();
+    expect(position.status).toBe('open');
+  });
+
+  it('ignores maxBars time expiration and still allows a later target', () => {
+    const position = openPaperPosition(signal({ maxBars: 2 }), 'EMA crossover', 'demo', 10000, DEFAULT_PAPER_SETTINGS)!;
+    const quietCandle = { open: 1.1, high: 1.101, low: 1.0995, close: 1.1005, time: 3000 };
+    expect(evaluatePaperExit(position, quietCandle, 2, evaluator)).toBeNull();
+    expect(evaluatePaperExit(position, quietCandle, 20, evaluator)).toBeNull();
+    const targetCandle = { ...quietCandle, high: 1.103, time: 4000 };
+    expect(evaluatePaperExit(position, targetCandle, 21, evaluator)?.status).toBe('target');
+  });
+
+  it('retains mean/centre and rule-specific opposite-signal exits', () => {
+    const meanPosition = openPaperPosition(signal({ takeProfit: null, centerPrice: 1.1005, maxBars: null }), 'Mean reversion', 'demo', 10000, DEFAULT_PAPER_SETTINGS)!;
+    const meanCandle = { open: 1.1, high: 1.101, low: 1.1, close: 1.1005, time: 2000 };
+    expect(evaluatePaperExit(meanPosition, meanCandle, 1, evaluator)).toMatchObject({ status: 'mean', reason: 'Mean/centre exit' });
+
+    const oppositePosition = openPaperPosition(signal({ takeProfit: null, maxBars: null }), 'EMA crossover', 'demo', 10000, DEFAULT_PAPER_SETTINGS)!;
+    const oppositeEvaluator = { customExit: () => 'Opposite rule signal' } as unknown as CatalogEvaluator;
+    expect(evaluatePaperExit(oppositePosition, meanCandle, 1, oppositeEvaluator)).toMatchObject({ status: 'opposite', reason: 'Opposite rule signal' });
+  });
+
+  it('retains explicit manual and session-cutoff closes with distinct statuses', () => {
+    const position = openPaperPosition(signal(), 'EMA crossover', 'demo', 10000, DEFAULT_PAPER_SETTINGS)!;
+    const manual = closeManually(position, 1.101, 2, 3000, 10000).position;
+    expect(manual).toMatchObject({ status: 'manual', exitReason: 'Closed manually from the paper lab' });
+    const session = closePaperPosition(position, 1.101, 2, 3000, { reason: 'Daily session cutoff', status: 'session' }, 10000).position;
+    expect(session).toMatchObject({ status: 'session', exitReason: 'Daily session cutoff' });
+  });
+
+  it('rejects invalid risk settings', () => {
     expect(validatePaperSettings({ ...DEFAULT_PAPER_SETTINGS, riskPercent: 0 })).toMatch(/risk/);
     expect(validatePaperSettings({ ...DEFAULT_PAPER_SETTINGS, maxOpenPositions: 0 })).toMatch(/position/);
     expect(validatePaperSettings(DEFAULT_PAPER_SETTINGS)).toBeNull();

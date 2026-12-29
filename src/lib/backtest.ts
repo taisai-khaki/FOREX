@@ -5,6 +5,8 @@ import { detectSignal, evaluateSignal } from './signals';
 /**
  * @deprecated Legacy original-detector experiment retained only for regression
  * tests. It performs no market-source validation and is not connected to any UI.
+ * Only target-closed trades enter the realized ledger; unresolved active setups
+ * are not converted into stop/time exits or open-position accounting.
  * Never call it with generated/demo candles or present its output as market
  * history. Use catalogBacktest.ts with validated Biquote/CSV closes instead.
  */
@@ -24,11 +26,12 @@ export function runBacktest(
   let maxDrawdown = 0;
 
   for (let i = config.slowEma; i < candles.length - 1; i += 1) {
-    if (balance <= 0 || i + maxBars >= candles.length) break;
+    if (balance <= 0) break;
     const signal = detectSignal(candles, points, i, config, pair, timeframe);
     if (!signal) continue;
     const riskAmount = balance * (config.riskPercent / 100);
     const trade = evaluateSignal(candles, signal, maxBars, riskAmount, balance);
+    if (trade.status === 'active') continue;
     balance += trade.pnl;
     trade.balanceAfter = balance;
     trades.push(trade);

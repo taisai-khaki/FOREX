@@ -46,11 +46,11 @@ export default function SignalCard({ analysis, pair, timeframe, onDetails }: {
           </div>
           <div className="signal-levels-grid">
             <div><span>Entry</span><strong>{formatPrice(signal.entry, pair)}</strong></div>
-            <div><span>Stop loss</span><strong className="loss-text">{formatPrice(signal.stopLoss, pair)}</strong></div>
+            <div><span>Risk reference</span><strong className="loss-text">{formatPrice(signal.stopLoss, pair)}</strong></div>
             <div><span>Take profit</span><strong className="profit-text">{formatPrice(signal.takeProfit, pair)}</strong></div>
           </div>
           <div className="signal-risk-row">
-            <span><ShieldCheck size={15} /> ATR-protected risk</span>
+            <span><ShieldCheck size={15} /> ATR risk sizing · no stop exit</span>
             <strong>1 : {signal.rewardRisk.toFixed(1)} <small>risk / reward</small></strong>
           </div>
         </>

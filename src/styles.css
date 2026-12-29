@@ -325,10 +325,6 @@ svg { flex-shrink: 0; }
 .status-active > span { background: #5d8ca8; }
 .status-target { color: #237a60; background: #eaf5f0; }
 .status-target > span { background: #2e9876; }
-.status-stop { color: #b45c57; background: #fff0ed; }
-.status-stop > span { background: #ce6760; }
-.status-expired { color: #7c7565; background: #f5f2ea; }
-.status-expired > span { background: #9a8d6e; }
 .row-action { opacity: 0; transition: opacity .15s; }
 tr:hover .row-action, tr:focus .row-action { opacity: 1; }
 .empty-state { display: flex; align-items: center; flex-direction: column; justify-content: center; min-height: 220px; padding: 30px; text-align: center; }

@@ -56,7 +56,7 @@ export default function Overview(props: OverviewProps) {
         <article className="stat-card"><div className="stat-top"><span className="stat-icon green"><Activity size={19} /></span><span className="stat-note">{autoScan ? 'Scanner active' : 'Scanner paused'}</span></div><div className="stat-value">{String(liveSignals.length).padStart(2, '0')}<small> / {PAIRS.length}</small></div><h3>Active setup</h3><p>EUR/USD watchlist</p></article>
         <article className="stat-card"><div className="stat-top"><span className="stat-icon blue"><Target size={19} /></span><span className="stat-note">PDF research catalogue</span></div><div className="stat-value">72<small> rules</small></div><h3>Catalogued setups</h3><p>Definitions retained, including blocked rows</p></article>
         <article className="stat-card"><div className="stat-top"><span className="stat-icon amber"><TrendingUp size={19} /></span><span className="stat-note">Implementation status</span></div><div className="stat-value">{getEvaluatorCount()}<small> drafts</small></div><h3>Numeric + approximate evaluators</h3><p>Not verified PDF-identical or profitable</p></article>
-        <article className="stat-card"><div className="stat-top"><span className="stat-icon violet"><ShieldCheck size={19} /></span><span className="stat-note">Risk controlled</span></div><div className="stat-value">{strategy.riskPercent.toFixed(1)}<small>%</small></div><h3>Risk per trade</h3><p>ATR-based stop distance</p></article>
+        <article className="stat-card"><div className="stat-top"><span className="stat-icon violet"><ShieldCheck size={19} /></span><span className="stat-note">Sizing reference</span></div><div className="stat-value">{strategy.riskPercent.toFixed(1)}<small>%</small></div><h3>Risk per trade</h3><p>ATR-based distance · no stop exit</p></article>
       </div>
 
       <div className="dashboard-grid">
@@ -115,7 +115,7 @@ export default function Overview(props: OverviewProps) {
           <div className="strategy-rule-list">
             <div><span className="rule-icon"><TrendingUp size={16} /></span><div><strong>Trend alignment</strong><span>EMA {strategy.fastEma} vs EMA {strategy.slowEma}</span></div><Check size={15} /></div>
             <div><span className="rule-icon"><Activity size={16} /></span><div><strong>Momentum filter</strong><span>RSI {strategy.rsiBuy} / {strategy.rsiSell} + MACD</span></div><Check size={15} /></div>
-            <div><span className="rule-icon"><Crosshair size={16} /></span><div><strong>Defined risk</strong><span>{strategy.stopAtr} × ATR stop · {strategy.rewardRisk}R target</span></div><Check size={15} /></div>
+            <div><span className="rule-icon"><Crosshair size={16} /></span><div><strong>Risk reference + target</strong><span>{strategy.stopAtr} × ATR sizing only · {strategy.rewardRisk}R target · no stop exit</span></div><Check size={15} /></div>
           </div>
           <div className="strategy-summary-footer"><span><i className={autoScan ? 'online' : ''} />{autoScan ? 'Watching EUR/USD' : 'Automated watch paused'}</span><button className="button secondary small" onClick={() => props.onNavigate('strategy')}><Settings2 size={15} />Edit rules</button></div>
         </aside>

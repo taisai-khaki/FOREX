@@ -104,7 +104,7 @@ export default function LiveRuleFeedView({ controller }: { controller: LiveRuleF
         <div className="live-alert-price"><span>Detected price<strong>{event.price.toFixed(5)}</strong></span><span>Candle close<strong>{formatTime(event.candleCloseTime)}</strong></span><span>Recorded<strong>{formatTime(event.detectedAt)}</strong></span></div>
         <div className="live-alert-labels">{event.approximation && <span className="rule-status approximation">APPROXIMATION</span>}{event.delayed && <span className="rule-status blocked">DELAYED EVALUATION</span>}<span className="rule-status neutral">{event.read ? 'READ' : 'UNREAD'}</span></div>
         <ul>{event.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-        {(event.stopLoss !== null || event.takeProfit !== null) && <small>Research levels only · stop {event.stopLoss?.toFixed(5) ?? '—'} · target {event.takeProfit?.toFixed(5) ?? '—'} · not orders</small>}
+        {(event.stopLoss !== null || event.takeProfit !== null) && <small>Research levels only · risk reference {event.stopLoss?.toFixed(5) ?? '—'} · target {event.takeProfit?.toFixed(5) ?? '—'} · not orders</small>}
       </button>)}</div> : <div className="card"><EmptyState icon={<Clock size={24} />} title={controller.running ? 'No new alerts since startup' : 'Public monitor stopped'} description={controller.running ? 'The first validated window established a baseline. New alerts appear only when a later closed candle satisfies a ready evaluator.' : 'Start the public monitor to request Biquote OHLC, quote, and calendar data. No demo signals are generated.'} /></div>}
     </section>}
 

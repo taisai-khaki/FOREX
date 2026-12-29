@@ -273,7 +273,7 @@ export function usePaperTrading({ candles, timeframe, quote, source, synchronize
     let next = stateRef.current;
     const exitEvents: PaperPosition[] = [];
     for (const position of openPositions) {
-      const closed = closePaperPosition(position, markPrice, latestIndex, sessionTimestamp, { reason: gate.reason, status: 'time' }, next.balance);
+      const closed = closePaperPosition(position, markPrice, latestIndex, sessionTimestamp, { reason: gate.reason, status: 'session' }, next.balance);
       next = {
         ...next,
         balance: closed.balance,
@@ -344,7 +344,7 @@ export function usePaperTrading({ candles, timeframe, quote, source, synchronize
       emitAlarm('exit', `Paper exit · Rule ${String(position.ruleId).padStart(2, '0')}`, `${position.ruleName} ${position.direction}: ${position.exitReason}. Simulated P&L $${position.pnl.toFixed(2)} (${position.pnlPips.toFixed(1)} pips).`);
     }
     for (const position of entryEvents) {
-      emitAlarm('entry', `Paper entry · Rule ${String(position.ruleId).padStart(2, '0')}`, `${position.ruleName} ${position.direction} at ${position.entry.toFixed(5)} on ${position.timeframe}. Simulated fill; stop ${position.stopLoss.toFixed(5)}${position.takeProfit ? `; target ${position.takeProfit.toFixed(5)}` : ''}.`);
+      emitAlarm('entry', `Paper entry · Rule ${String(position.ruleId).padStart(2, '0')}`, `${position.ruleName} ${position.direction} at ${position.entry.toFixed(5)} on ${position.timeframe}. Simulated fill; risk reference ${position.stopLoss.toFixed(5)} (no stop exit)${position.takeProfit ? `; target ${position.takeProfit.toFixed(5)}` : ''}. Stop and maxBars/time exits are disabled.`);
     }
   }, [running, active, canOpen, evaluator, timeframe, latestCandle, latestCandleCloseTime, latestIndex, seriesKey, evaluationKey, enabledRuleIds, settings, source, commitState, emitAlarm]);
 

@@ -61,11 +61,12 @@ export interface Signal {
   indicators: IndicatorPoint;
 }
 
-export type TradeStatus = 'active' | 'target' | 'stop' | 'expired';
+export type TradeStatus = 'active' | 'target';
 
 export interface Trade {
   signal: Signal;
   status: TradeStatus;
+  /** For active trades these three fields are the latest mark, not an exit. */
   exitIndex: number;
   exitTime: number;
   exitPrice: number;

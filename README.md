@@ -40,12 +40,13 @@ git diff --check
 
 Current validation checkpoint passed:
 
-- **109/109 tests** across 16 test files, including the original foundation, public-partial Live rule alerts, and the new Signal center regressions;
+- **116/116 tests** across 16 test files, including the original foundation, public-partial Live rule alerts, Signal center regressions, and stop/time-exit removal regressions;
 - TypeScript and the production Vite build (Vite retains its non-fatal large-chunk warning);
 - **0 npm audit vulnerabilities**;
+- dev-server smoke check returned HTTP 200;
 - diff and trailing-whitespace checks.
 
-Coverage includes indicator math, original detector filters, independent multi-timeframe Signal center detection and provenance, coverage/warm-up/stale states, causal catalogue evaluators, hidden-future prefix comparisons for every evaluator, all 72 historical rows, synchronized lookback/gap rejection, Rule 29 BUY/SELL cancellation, Rule 30 immediate confirmation, selection migration, delayed-companion evaluation keys, accounting reconciliation, open-position marks, session-cutoff approximations, CSV interval validation, Biquote response validation, open-candle exclusion, backfilled metadata, stale/closed detection, and paper exits.
+Coverage includes indicator math, original detector filters, independent multi-timeframe Signal center detection and provenance, coverage/warm-up/stale states, causal catalogue evaluators, hidden-future prefix comparisons for every evaluator, all 72 historical rows, synchronized lookback/gap rejection, Rule 29 BUY/SELL cancellation, Rule 30 immediate confirmation, selection migration, delayed-companion evaluation keys, accounting reconciliation, open-position marks, session-cutoff approximations, CSV interval validation, Biquote response validation, open-candle exclusion, backfilled metadata, stale/closed detection, and paper exits. Exit regressions prove that stop-only and maxBars/time-only candles remain open, same-bar stop/target touches may close at target, a real catalogue position remains open beyond its former bar limit, and target/mean/opposite/manual/session outcomes remain distinct.
 
 ## Verified connection state — 29 December 2026 UTC
 
@@ -93,7 +94,7 @@ A separate **real, unmocked, unfrozen** M5/H1 check at `2026-12-29T15:29:46.886Z
 - Rules 65–72 still require validated intraday yield/OIS, true traded size, observed signed flow, best-three-level depth, long synchronized history, or leakage-safe cost/training data. Tick volume, daily fixings, inferred flow/depth, and generated history are not substituted. Fix-calendar Rules 3–6 also remain blocked.
 - Every timeframe declared by the supplied intraday catalogue is polled concurrently: **M1, M5, M15, M30, H1, and H4**. **H2 remains visibly blocked** because Biquote does not supply it. Biquote also supplies D1, but no rule in this intraday catalogue declares D1, so the feed does not invent a D1 variant; a regression test requires polling and catalogue declarations to stay synchronized.
 - The first validated window per interval is a baseline, not historical backfill. History polls every **10 seconds**, quotes every **5 seconds**, and the calendar every **15 seconds**, with a **12-second** request timeout and no overlapping request for the same key. Stopped mode makes no dedicated feed requests and has no demo fallback.
-- Alerts are signal-only. This hook and monitor do not call the paper-trading hook, create paper entries or paper alarms, change the three-position cap, alter stops/margin/leverage, or route orders. Browser notifications require explicit permission and operate only while the app remains open; background delivery is not claimed.
+- Alerts are signal-only. This hook and monitor do not call the paper-trading hook, create paper entries or paper alarms, change the three-position cap, alter risk references/margin/leverage, or route orders. Browser notifications require explicit permission and operate only while the app remains open; background delivery is not claimed.
 
 ### Closed-candle, recovery, and calendar boundaries
 
@@ -167,6 +168,18 @@ The original **Signal center** no longer derives its signals from the H1-only `m
 
 Controlled, mocked browser evidence for this increment is in `verification/signal-center-controlled-report.json` (UI copy: `verification/signal-center-controlled-ui-only.png`). It verified all seven supported request intervals, no H2 request, no additional OHLC requests after leaving the view, 390 px mobile width, and an HTTP-500 M5 response remaining **Unavailable · No demo is substituted**. A second controlled mode-switch run (`verification/signal-center-modes-controlled-report.json`) verified explicit demo provenance and a real file-input H1 CSV import leaving every unimported interval unavailable without public OHLC requests. These are controlled UI/request-scheduling results, not live-market evidence. The deterministic unit regression also requires a qualifying fixture to emit a correctly labeled signal on every supported interval.
 
+## Simulated position exit policy
+
+The same policy applies to Signal center/original-detector outcomes, forward paper positions, catalogue backtests, and the deprecated shared legacy detector backtest path:
+
+- **Stop hits are disabled.** `stopLoss` / stop distance remains only as a risk-sizing and R-multiple reference; touching it never closes a simulated position.
+- **`maxBars` and other bar-count/time-expiration exits are disabled.** Reaching the former limit leaves the position open, and a later retained exit can still close it.
+- If stop and target levels are touched in the same candle, the target may close the position; stop no longer has priority.
+- Original-detector trades have only `active` (`Monitoring`) and `target` (`Target hit`) outcomes. For an active trade, the legacy exit fields contain the latest mark, not a fabricated close.
+- Paper/catalogue simulations retain target, mean/centre, opposite/custom-signal, New York session-cutoff, and explicit manual-close behavior. Session cutoffs use the distinct `session` status, not the removed generic `time` status.
+- Open/unresolved paper and catalogue positions remain open and are marked separately from realized P&L. The deprecated legacy realized ledger includes target-closed trades only; it does not invent open-position accounting.
+- Source-guide `rule.exit` text is preserved as research reference in the catalogue. Where it mentions stops or bar/time exits, the UI labels those as **not executed** under this simulation policy.
+
 ## Historical catalogue backtests
 
 The corrected **Backtesting → Historical rule backtests** view replaces the old original-strategy/demo-candle screen.
@@ -185,8 +198,8 @@ The corrected **Backtesting → Historical rule backtests** view replaces the ol
 - Biquote’s unfinished bar is excluded. CSV timestamps must be unique, strictly increasing, have spacing compatible with the selected interval, and contain at least one exact adjacent interval pair. Weekend/holiday gaps are retained and counted.
 - Actual source, filename, download time, first open, last close, gap count, and backfilled count are visible and exported.
 - Entries use the signal candle’s close plus explicit slippage. Only later bars can exit.
-- Ordinary-bar stop/target/mean/opposite/time exits reuse the paper lab’s accounting. Same-bar stop/target ambiguity resolves to the stop, with gap-aware prices.
-- A rule cannot re-enter on the bar that closed its prior position. Size uses current realized balance × risk percentage ÷ stop distance.
+- Ordinary-bar target/mean/opposite exits reuse the paper lab’s accounting. Stop and maxBars/time exits are disabled; a same-bar stop/target touch may resolve to the target, with gap-aware target pricing.
+- A rule cannot re-enter on the bar that closed its prior position. Size uses current realized balance × risk percentage ÷ risk-reference distance.
 - Open risk is marked at every close for equity and drawdown. Realized balance, unrealized P&L, and ending equity are shown separately; win rate, profit factor, and expectancy use closed trades only.
 - Tests compare every evaluator with a prefix where all later candles are hidden, and verify that appending future candles does not change already completed trades.
 
@@ -210,7 +223,7 @@ The New York 16:55 cutoff / 17:00 reopening gate is applied conservatively:
 - an already closed session uses a labeled bar-open approximation;
 - a cutoff inside a bar uses a labeled close-price approximation and skips re-entry.
 
-OHLC cannot reconstruct the exact intrabar sequence between a stop/target and the cutoff. Every such approximation is counted, shown, and exported. Use suitable lower-timeframe data and a dedicated order-state model for cutoff-sensitive research.
+OHLC cannot reconstruct the exact intrabar sequence between a retained exit and the cutoff. Session closes have status `session`; every approximation is counted, shown, and exported. Use suitable lower-timeframe data and a dedicated order-state model for cutoff-sensitive research.
 
 Exports include the source, actual range, evaluator/status/reason, closed and open counts, realized/unrealized accounting, costs, drawdown, and session-approximation counts. Selected-rule exports contain closed trades only; open marks are not mixed into realized P&L.
 
@@ -225,7 +238,7 @@ The **72-rule paper lab** encodes every numbered entry/exit definition from the 
 - Selecting a blocked definition alone opens zero paper positions. Static CSV mode also keeps automatic entries disabled; live paper entries require a fresh Biquote feed.
 - Minimum warm-up history is enforced. Rule 39 needs 201 closes; a short window remains blocked with an explicit reason.
 - Paper entries are simulated mid-price fills plus slippage and a separate round-trip cost. They are not broker executions.
-- This synchronized-rule/selection increment does not remove stops, change margin or the existing position cap, or alter order routing. Those behaviors remain outside this increment; no real orders are sent.
+- Stop and maxBars/time exits are disabled in the simulation engine; stop levels remain risk-sizing references only. Target, mean/custom-signal, session-cutoff, and explicit manual exits remain. The existing position cap is unchanged, margin/leverage is not modeled, and no real orders are sent.
 - Entries and open positions follow the guide’s New York cutoff/reopening, including DST and weekend flattening. Earlier broker-specific closes are not inferred.
 - In-app alarms record entries, exits, settings, and data changes. Browser notifications require permission and only run while the client is open.
 - The paper lab is forward/session monitoring. The separate Backtesting view provides the independent historical simulations described above.
@@ -234,7 +247,7 @@ The **72-rule paper lab** encodes every numbered entry/exit definition from the 
 
 The original **BUY** detector requires price above the fast EMA, fast EMA above slow EMA, RSI within the configured bullish band, positive MACD histogram, sufficient rule-strength confidence, and long permission. **SELL** uses the inverse conditions.
 
-Confidence is a normalized rule-strength score, not a win probability. Original-detector outcome calculations use simulated exits and exclude spread, fees, and slippage; they are not the 72-rule catalogue backtester. Overview keeps its selected-timeframe feed, while Signal center evaluates its independent multi-timeframe snapshot and labels each interval’s Biquote history, imported CSV history, or explicit simulated forward outcome. Signal center exports and the signal inspector retain that per-signal provenance; generated demo outcomes are never called historical evidence. The deprecated legacy performance function in `lib/backtest.ts` is isolated to regression tests and has no UI import or market-source validation. The Overview no longer displays a demo-derived “Historical win rate.”
+Confidence is a normalized rule-strength score, not a win probability. Original-detector outcome calculations close only at the profit target; stop touches and maxBars/time limits leave the trade `active`, and costs remain excluded. They are not the 72-rule catalogue backtester. Overview keeps its selected-timeframe feed, while Signal center evaluates its independent multi-timeframe snapshot and labels each interval’s Biquote history, imported CSV history, or explicit simulated forward outcome. Signal center exports and the signal inspector retain that per-signal provenance; generated demo outcomes are never called historical evidence. The deprecated legacy performance function in `lib/backtest.ts` is isolated to regression tests and has no UI import or market-source validation. The Overview no longer displays a demo-derived “Historical win rate.”
 
 ## CSV imports
 
