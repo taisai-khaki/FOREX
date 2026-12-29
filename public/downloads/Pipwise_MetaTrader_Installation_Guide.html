@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipwise MetaTrader 5 EA Installation Guide</title>
+<style>
+:root { color-scheme: light; --ink:#172522; --muted:#64756d; --line:#dce6df; --accent:#187a5e; --soft:#edf6f1; --warn:#fff5df; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#f3f6f3; font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+nav { position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; gap:9px; padding:12px 22px; background:#102522; box-shadow:0 2px 8px #10252233; }
+nav strong { margin-right:auto; color:#dff8ee; align-self:center; }
+nav a { padding:7px 11px; color:#dff8ee; background:#21443a; border:1px solid #41665a; border-radius:7px; text-decoration:none; font-size:13px; }
+main { max-width:1180px; margin:26px auto; padding:34px 40px; background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 28px #1733280c; }
+h1 { margin-top:0; color:#17382c; font-size:32px; line-height:1.2; letter-spacing:-.8px; }
+h2 { margin-top:34px; padding-bottom:7px; color:#214b3b; border-bottom:1px solid var(--line); font-size:22px; line-height:1.3; }
+h3 { color:#2c4b3f; }
+p, li { max-width:1000px; }
+a { color:var(--accent); }
+blockquote { margin:20px 0; padding:14px 17px; color:#745422; background:var(--warn); border-left:4px solid #c48a32; border-radius:0 8px 8px 0; }
+blockquote p { margin:0; }
+code { padding:2px 4px; color:#245343; background:#edf3ef; border-radius:4px; font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; }
+pre { padding:15px; overflow-x:auto; color:#d7e9e1; background:#102522; border-radius:8px; }
+pre code { padding:0; color:inherit; background:none; }
+table { display:block; width:100%; margin:16px 0; overflow-x:auto; border-collapse:collapse; font-size:12px; }
+th, td { min-width:90px; padding:9px 10px; vertical-align:top; border:1px solid var(--line); text-align:left; }th { background:#edf4f0; }
+th { color:#2b4b3e; background:#edf4f0; font-weight:650; }
+td:last-child { min-width:360px; }
+tr:nth-child(even) td { background:#fafcfa; }
+footer { max-width:1180px; margin:0 auto 30px; padding:0 20px; color:var(--muted); font-size:12px; text-align:center; }
+@media (max-width:700px) { nav { position:static; } nav strong { width:100%; } main { margin:0; padding:23px 17px; border:0; border-radius:0; } h1 { font-size:26px; } h2 { font-size:20px; } body { font-size:14px; } }
+</style>
+</head>
+<body>
+<nav><strong>Pipwise · MT5 EA</strong><a href="Pipwise_72_Rule_Research_EA.mq5" download>MQ5 source</a><a href="Pipwise_72_Rule_Catalogue.csv" download>Status CSV</a><a href="Pipwise_MetaTrader_EA_Package.zip" download>ZIP package</a></nav>
+<main><h1>Pipwise 72-Rule MetaTrader 5 Expert Advisor</h1>
+<h2>Read this first</h2>
+<blockquote>
+<p><strong>Source-only research delivery.</strong> The MQ5 file has not been compiled with MetaEditor, run in MetaTrader or Strategy Tester, tested with a real order, or verified for profitability in this workspace. No EX5 file is supplied. You must compile and validate it yourself before considering live orders.</p>
+</blockquote>
+<p>This Expert Advisor (EA) is intended for an <strong>EUR/USD chart on MetaTrader 5</strong>. It uses the broker's own closed <code>MqlRates</code> history and bid/ask quotes. It does not use Biquote, the web dashboard, an API key, or a backend service. Browser simulations and browser backtests are not evidence of broker fills or EA performance.</p>
+<p><strong>Risk warning:</strong> the selected policy has <strong>no automatic stop-loss, maxBars exit, or bar-time expiration</strong>. A position can lose substantially more than its nominal risk amount and can remain open indefinitely. Live trading can lose more than expected; testing and risk remain your responsibility.</p>
+<h2>Files</h2>
+<ul>
+<li><code>Pipwise_72_Rule_Research_EA.mq5</code> — editable MQL5 Expert Advisor source.</li>
+<li><code>Pipwise_72_Rule_Catalogue.csv</code> — all 72 rows, timeframe variants, source notes, MQ5 status, and disabled reasons.</li>
+<li><code>Pipwise_MetaTrader_Installation_Guide.md</code> — this guide.</li>
+<li><code>Pipwise_MetaTrader_Installation_Guide.html</code> — browser-readable version.</li>
+<li><code>Pipwise_MetaTrader_EA_Package.zip</code> — the source, catalogue, guide, and validation note in one download.</li>
+</ul>
+<h2>1. Scope and rule activation</h2>
+<p>All <strong>72 catalogue rows are listed</strong> in the MQ5 inputs, initialization log, and CSV. Every rule input defaults to <code>false</code>.</p>
+<table>
+<thead>
+<tr>
+<th>MQ5 status</th>
+<th>Rules</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Implemented research evaluator drafts</td>
+<td><strong>13–15, 19–24, 26–60</strong> (44 rows)</td>
+<td>Source evaluators are present, but every one is OFF by default and requires compilation/testing.</td>
+</tr>
+<tr>
+<td>Forced disabled</td>
+<td><strong>1–12, 16–18, 25, 61–72</strong> (28 rows)</td>
+<td>Definition-only, missing-data, calendar/state, market-microstructure, or other blocked rows. Their inputs are forced OFF even if set to <code>true</code>; the reason is printed and included in the CSV.</td>
+</tr>
+</tbody>
+</table>
+<p>The separate <strong>16 public signal-only web drafts are not included</strong> and must not be represented as ported catalogue evaluators. A draft count is not a readiness count or evidence of profitability.</p>
+<p>Additional gates:</p>
+<ul>
+<li>A rule must support the selected timeframe. Slash-separated source variants remain separate research experiments.</li>
+<li><strong>H2 catalogue entries are blocked in this EA</strong>, including H2 variants of otherwise implemented rows. This is not universal H2 support.</li>
+<li><strong>Rule 29</strong> runs only on <strong>M5</strong> and requires at least <strong>21 completed H1 bars</strong> plus causal alignment across its full <strong>13-bar base setup window</strong>.</li>
+<li><strong>Rule 30</strong> runs only on <strong>M15</strong> and requires at least <strong>51 completed H4 bars</strong> plus causal alignment at both bars of its <strong>2-bar touch/confirmation window</strong>.</li>
+<li>Missing, stale, misaligned, or insufficient companion history blocks the affected rule; it is not replaced with generated or resampled data.</li>
+<li>Approximation rows retain their research approximations. Confirmed pivots, chart patterns, order blocks, fair value gaps, and structure labels are numerical interpretations, not proof of dealer or institutional intent.</li>
+</ul>
+<h2>2. Install and compile in MetaEditor</h2>
+<ol>
+<li>Download <code>Pipwise_72_Rule_Research_EA.mq5</code> and keep a backup.</li>
+<li>In MetaTrader 5, choose <strong>File → Open Data Folder</strong>. Open <strong>MQL5 → Experts</strong> and copy the MQ5 file there. Alternatively, open the file directly in MetaEditor and save it into that directory.</li>
+<li>In <strong>MetaEditor</strong>, choose <strong>File → Open</strong>, select the MQ5 file, and press <strong>F7</strong> or <strong>Compile</strong>.</li>
+<li>Resolve <strong>every compiler error</strong> before proceeding. Review warnings as well. Compilation in this workspace has <strong>not</strong> been performed.</li>
+<li>After a successful local compile, MetaEditor creates the EX5. Return to MetaTrader, right-click <strong>Navigator → Expert Advisors → Refresh</strong>, and confirm that <code>Pipwise_72_Rule_Research_EA</code> appears.</li>
+</ol>
+<p>Do not rename the MQ5 file after compiling unless you also update your installation records and accept that the Navigator name changes.</p>
+<h2>3. Attach it without enabling orders initially</h2>
+<ol>
+<li>Open an <strong>EUR/USD</strong> chart. Use a symbol provided by your broker; confirm its digits, contract size, tick size/value, volume step, and filling modes.</li>
+<li>Drag the EA onto the chart or attach it from Navigator.</li>
+<li>In the EA properties, permit Algo Trading for the program, but leave <strong><code>EnableOrderPlacement = false</code></strong> for initial observation.</li>
+<li>Choose <code>TradeTimeframe = PERIOD_CURRENT</code> or an explicit supported interval: <strong>M1, M5, M15, M30, H1, H2, or H4</strong>. D1 and unsupported custom intervals are rejected. H2 initializes only to display the catalogue block; it does not enable H2 entries.</li>
+<li>Enable only implemented rules applicable to that interval. Unsupported and forced-disabled rows remain off.</li>
+<li>Confirm that the chart label and Experts log show the expected timeframe, rule states, position count, session state, and order gate.</li>
+</ol>
+<p>Initialization <strong>does not backfill orders</strong>. Only a newly observed closed bar can produce an entry. Missed bars are not replayed. The forming bar is never used as a closed signal bar.</p>
+<h2>4. Important inputs</h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th style="text-align: right;">Default</th>
+<th>Purpose and caution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TradeTimeframe</code></td>
+<td style="text-align: right;"><code>PERIOD_CURRENT</code></td>
+<td>Closed-bar interval used for evaluation. It must match the intended chart/research variant.</td>
+</tr>
+<tr>
+<td><code>HistoryBars</code></td>
+<td style="text-align: right;"><code>500</code></td>
+<td>Closed bars loaded per timeframe, from 256 to 2000. More history can help warm-ups and recovery but does not repair missing companion alignment.</td>
+</tr>
+<tr>
+<td><code>EnableOrderPlacement</code></td>
+<td style="text-align: right;"><code>false</code></td>
+<td>Master EA order switch. <strong>Every</strong> entry/exit/manual order request requires this AND terminal/program/account permission.</td>
+</tr>
+<tr>
+<td><code>AllowDemoAccounts</code></td>
+<td style="text-align: right;"><code>true</code></td>
+<td>Allows demo entries only when all other gates pass.</td>
+</tr>
+<tr>
+<td><code>AllowLiveAccounts</code></td>
+<td style="text-align: right;"><code>true</code></td>
+<td>Live-capable as requested; still requires every other gate and your own validation.</td>
+</tr>
+<tr>
+<td><code>RiskPercent</code></td>
+<td style="text-align: right;"><code>0.5</code></td>
+<td>Equity fraction used for risk-based lot sizing, above 0 and no more than 5. It is not a guaranteed maximum loss.</td>
+</tr>
+<tr>
+<td><code>FixedLots</code></td>
+<td style="text-align: right;"><code>0.0</code></td>
+<td>Zero uses risk-based sizing. A positive value uses fixed lots after broker volume normalization.</td>
+</tr>
+<tr>
+<td><code>MaxOpenPositions</code></td>
+<td style="text-align: right;"><code>3</code></td>
+<td>Portfolio cap from 1 to 10 across positions matching this symbol and magic number.</td>
+</tr>
+<tr>
+<td><code>DeviationPoints</code></td>
+<td style="text-align: right;"><code>20</code></td>
+<td>Broker price-deviation tolerance in points, not pips.</td>
+</tr>
+<tr>
+<td><code>MagicNumber</code></td>
+<td style="text-align: right;"><code>73112026</code></td>
+<td>Identifies this EA's positions. Use a unique value for each independent instance.</td>
+</tr>
+<tr>
+<td><code>UseSessionCutoff</code></td>
+<td style="text-align: right;"><code>true</code></td>
+<td>Enables New York session entry gating and session-cutoff exits.</td>
+</tr>
+<tr>
+<td><code>BrokerUtcOffsetHours</code></td>
+<td style="text-align: right;"><code>0</code></td>
+<td><strong>Broker server time minus UTC.</strong> Verify it with your broker; see the session section below.</td>
+</tr>
+<tr>
+<td><code>ConfirmBrokerUtcOffset</code></td>
+<td style="text-align: right;"><code>false</code></td>
+<td>Deliberate confirmation required before session automation or entries while the cutoff is enabled.</td>
+</tr>
+<tr>
+<td><code>ShowManualCloseButton</code></td>
+<td style="text-align: right;"><code>true</code></td>
+<td>Shows the two-click manual-close control.</td>
+</tr>
+<tr>
+<td><code>PrintCatalogueOnInit</code></td>
+<td style="text-align: right;"><code>true</code></td>
+<td>Prints all 72 rows and forced-off reasons to the Experts log.</td>
+</tr>
+<tr>
+<td><code>Rule01_Enable</code> … <code>Rule72_Enable</code></td>
+<td style="text-align: right;"><code>false</code></td>
+<td>Per-rule switches. Only implemented, applicable, ready rows can pass.</td>
+</tr>
+</tbody>
+</table>
+<p>Risk-based sizing uses the distance to the signal's <strong>risk reference</strong>, account equity, and <code>OrderCalcProfit</code> for a one-lot move at the broker's current contract/currency settings. Volume is rounded down in increments from the broker's minimum volume and capped at its maximum. This is an estimate, not a guaranteed loss limit. Gaps, slippage, commissions, spread, margin calls, changing tick values, and the absence of a stop can produce much larger losses. Verify the calculated volume manually before enabling orders.</p>
+<h2>5. Broker clock and New York session</h2>
+<p><code>MqlRates</code> timestamps are broker-server timestamps, not guaranteed UTC. The EA therefore requires an explicit fixed offset:</p>
+<pre><code class="language-text">BrokerUtcOffsetHours = broker server clock − UTC clock
+</code></pre>
+<p>For example, if your broker shows 12:00 when UTC is 10:00, the offset is <code>+2</code>. Set <code>ConfirmBrokerUtcOffset = true</code> only after verifying that value and how your broker handles daylight-saving changes.</p>
+<ul>
+<li>The EA applies US New York DST rules for <strong>2007 onward</strong> after converting the server timestamp to UTC. Earlier years are blocked by the session clock.</li>
+<li>A fixed broker offset must be reviewed whenever the broker changes its server offset. An incorrect offset can produce wrong-time entries and exits.</li>
+<li>The retained convention is a <strong>16:55 New York cutoff</strong> and <strong>17:00 reopening</strong>, including the weekend/Friday gate used by the web paper monitor.</li>
+<li>With <code>UseSessionCutoff = true</code> and <code>ConfirmBrokerUtcOffset = false</code>, session automation and new entries are blocked.</li>
+<li>Setting <code>UseSessionCutoff = false</code> disables session-cutoff exits and session entry gating. That permits overnight/weekend exposure and is not a substitute for verifying the clock.</li>
+</ul>
+<p>The terminal, EA, timer, and connection must remain operational for session exits. <strong>Terminal Algo Trading and <code>EnableOrderPlacement</code> must also remain ON</strong>; turning either off blocks session closes as well as entries. A power, VPS, terminal, broker, network, or permission failure can prevent the EA from closing positions. Flat weekend positioning is not guaranteed.</p>
+<h2>6. Exactly when EA order requests are allowed</h2>
+<p>The two principal gates apply to <strong>every</strong> <code>OrderSend</code> path—new entries, target/mean/custom/opposite closes, session-cutoff closes, and the two-click manual close:</p>
+<ol>
+<li><strong>Terminal Algo Trading is ON</strong>, including permission for the EA/chart.</li>
+<li><strong><code>EnableOrderPlacement = true</code></strong> in the EA inputs.</li>
+</ol>
+<p>Both are necessary but not sufficient. Every request also requires terminal connection, account trading/Expert permissions, and no uncertain-order review latch. New entries additionally check:</p>
+<ul>
+<li>demo/live account allowances;</li>
+<li>a <strong>hedging account</strong> for this multi-rule position manager (netting entries are blocked);</li>
+<li>valid metadata and no metadata warning;</li>
+<li>an enabled, implemented, timeframe-applicable, sufficiently warmed rule;</li>
+<li>H2 and synchronized-companion readiness;</li>
+<li>an open/validated session when the cutoff is enabled;</li>
+<li>no existing position for that rule, no same-bar re-entry after that rule exited, and room under <code>MaxOpenPositions</code>;</li>
+<li>valid current bid/ask, risk sizing, and broker volume limits.</li>
+</ul>
+<p>Turning <code>EnableOrderPlacement</code> off blocks <strong>all EA order requests, including exits and manual close</strong>. Do not disable either master gate while relying on the EA to manage an open position. To stop new entries while retaining exit capability, keep the master input and terminal Algo Trading ON and turn off the applicable <code>RuleXX_Enable</code> inputs, then reattach; recovered open positions are still evaluated for their retained exits. Separately, an uncertain/partial order outcome sets a review latch that blocks <strong>all further EA order requests</strong> until you inspect the account and reattach the EA.</p>
+<p>Entry requests explicitly set <strong>SL = 0 and TP = 0</strong>. Risk references are used for sizing/R context only and are never sent as stop-losses. Targets are managed by the EA rather than hidden broker TP orders.</p>
+<h2>7. Retained exit policy</h2>
+<table>
+<thead>
+<tr>
+<th>Exit</th>
+<th>EA behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target</td>
+<td>Checked on a newly processed closed bar using that bar's high/low. The close request is then sent at the <strong>current executable quote</strong>.</td>
+</tr>
+<tr>
+<td>Mean/centre</td>
+<td>Retained after target handling, using the same closed-bar/current-quote convention.</td>
+</tr>
+<tr>
+<td>Rule-specific custom</td>
+<td>Retained for the coded rules, including SMA/EMA/cloud/ROC/channel/RSI/stochastic/DI/SAR/Supertrend and synchronized Rule 29–30 conditions.</td>
+</tr>
+<tr>
+<td>Opposite signal</td>
+<td>Retained only for signals whose source definition enables it.</td>
+</tr>
+<tr>
+<td>Session cutoff</td>
+<td>Checked on ticks/timer against the configured broker/New York clock and closed at the current quote when permitted.</td>
+</tr>
+<tr>
+<td>Manual</td>
+<td>The chart button requires <strong>two clicks within five seconds</strong> and both master order gates. It closes all open positions matching the chart symbol and EA magic number, including other timeframe instances using that same pair/magic. Review the label before confirming.</td>
+</tr>
+<tr>
+<td>Stop-loss</td>
+<td><strong>Never automatically applied.</strong> Touching a risk reference does not close a position.</td>
+</tr>
+<tr>
+<td>maxBars / bar-time expiration</td>
+<td><strong>Never applied.</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Target-less custom rules do not receive an invented target. Rules 38–40 retain their coded custom exits; any target-less exposure without another retained exit depends on session/manual handling. No stop or time exit is added to make a rule look complete.</p>
+<p><strong>Fill difference:</strong> the web paper engine uses simulated prices and explicit cost/slippage assumptions. The EA cannot send a historical target-price fill after a closed bar is processed. A target touched intrabar may therefore be acted on later, at a different price. Real spread, slippage, commission, partial fills, and broker rejections can materially change results.</p>
+<h2>8. Recovery, reconciliation, and manual review</h2>
+<ul>
+<li>Each entry comment contains the rule, timeframe bit, and signal bar-open time. Parsing keeps <code>StringToInteger</code>'s 64-bit <code>long</code> result and requires the canonical comment, so a numeric prefix with trailing junk is rejected. Terminal Global Variables cache target/centre/risk metadata.</li>
+<li>After a restart, the EA first tries that cached metadata and can reconstruct a signal from retained closed history. The broker's actual position open price remains authoritative.</li>
+<li>Terminal Global Variables are not a permanent database and can expire. Keep sufficient history, but do not assume reconstruction is always possible.</li>
+<li>If metadata cannot be recovered, <strong>all rule-based target/mean/custom/opposite automation for that position is paused</strong>, new entries are blocked, and recovery retries. Session-cutoff and explicit manual controls do not depend on target metadata, but still require both master order gates and no review latch. <strong>Review the ticket manually.</strong></li>
+<li>The EA stores both <code>POSITION_TICKET</code> and the stable <code>POSITION_IDENTIFIER</code>. A disconnect, failed lookup, changed ticket, identifier/comment/direction mismatch, or unreadable position list is <strong>not</strong> treated as proof that a position closed. State is retained and new entries are blocked.</li>
+<li>A matching symbol/magic position with an unrecognized comment is retained as an explicit rule/timeframe-zero <strong>unknown-metadata state</strong>. It cannot enter rule-based exit logic; session/manual controls can still close it when both master order gates permit. Its warning is not cleared merely because a later position-list read is incomplete.</li>
+<li>Tracked state is removed only when the open-position scan finds no matching position <strong>and</strong> <code>HistorySelectByPosition</code> deals confirm that exiting volume covers entering volume. History delays therefore cause a temporary review warning rather than an assumed close. Reversals and missing identifiers are not accepted as proof of a flat position. An incomplete position-list read blocks entries and aborts that session/manual close snapshot rather than proceeding with partial information.</li>
+<li>A clean entry requires <code>DONE</code> plus one uniquely verified symbol/magic/comment/direction position. A clean close requires <code>DONE</code> plus reconciliation to a flat position history. <code>DONE_PARTIAL</code>, an unresolved ticket, a remaining position, or conflicting history sets the review latch.</li>
+<li>Timeout, connection loss, processing error, <code>PLACED</code>, <code>ORDER_CHANGED</code>, <code>LOCKED</code>, <code>CLOSE_ORDER_EXIST</code>, failed <code>OrderSend</code>, and unrecognized retcodes are review-blocking. <code>PRICE_OFF</code> is treated as an explicit no-quotes/non-execution response, not mislabeled as an uncertain fill. Only <code>INVALID_FILL</code> is automatically retried with another filling mode, and close retries first reverify that the position is unchanged.</li>
+<li>The review latch blocks further entries, automatic exits, session closes, and manual-close requests. Inspect <strong>Toolbox → Trade/Positions, Orders, History and Journal</strong> for actual deals and remainders. Do not blindly retry. Reattach only after review; this clears the session-local review latch.</li>
+<li>Use <strong>one chart per symbol/magic-number instance</strong>. Multiple charts sharing a symbol and magic can interact through the portfolio cap and manual-close-all control.</li>
+<li>Only positions matching the current symbol and magic are managed. Other traders/EAs should use different magic numbers.</li>
+</ul>
+<h2>9. Required validation before any live activation</h2>
+<p>Perform and document at least these checks on your own broker and platform:</p>
+<ol>
+<li><strong>MetaEditor:</strong> compile with zero unresolved errors; record platform build and warnings.</li>
+<li><strong>Default safety:</strong> with <code>EnableOrderPlacement = false</code>, confirm that no entry, automatic-exit, session-close, or manual-close request is sent while signals/status still initialize.</li>
+<li><strong>Both gates:</strong> for each of those four order paths, verify that terminal Algo Trading alone is insufficient and the EA input alone is insufficient. Verify that per-rule OFF inputs stop new entries without disabling recovered-position exits while the master input remains ON.</li>
+<li><strong>Catalogue:</strong> confirm all 72 log/CSV rows, 44 drafts, 28 forced-off reasons, timeframe locks, and H2 blocking.</li>
+<li><strong>Closed bars:</strong> verify no forming-bar signals and no initialization/backlog entries.</li>
+<li><strong>Synchronization:</strong> test Rule 29 without H1, Rule 30 without H4, stale/misaligned companions, and valid M5/H1 and M15/H4 windows.</li>
+<li><strong>Entries:</strong> test BUY/SELL, fixed and risk-based volume, min/step/max volume, position cap, per-rule lock, and no same-bar re-entry.</li>
+<li><strong>Exits:</strong> prove that stop-only and maxBars/time-only conditions leave a position open; test target, mean/custom, opposite, session, and two-click manual outcomes separately. Verify that an exit attempt prevents same-bar re-entry even when rejected.</li>
+<li><strong>Target-less exposure:</strong> confirm that no target or stop is invented and understand how long the position can remain open.</li>
+<li><strong>Session:</strong> test the 16:55/17:00 New York boundary, Friday/weekend, both DST transitions, an incorrect offset, timer operation, and connection loss.</li>
+<li><strong>Recovery:</strong> restart the terminal/EA with an open position; test cached recovery, history reconstruction, missing metadata, external close, delayed history, disconnect reconciliation, and changed ticket/identifier/comment cases. Confirm invalid metadata pauses rule-based exits.</li>
+<li><strong>Order failures:</strong> test definite rejection, <code>PRICE_OFF</code>, unsupported filling mode, timeout/connection/lock uncertainty, partial entry, partial close, <code>POSITION_CLOSED</code>, duplicate comments, and manual review without duplicate entries or closes.</li>
+<li><strong>Sizing:</strong> compare <code>OrderCalcProfit</code>, minimum/step/maximum volume, account currency, fixed lots, and risk-based lots with the broker's contract specification.</li>
+<li><strong>Strategy Tester:</strong> use appropriate real-tick data where available and test every intended timeframe/rule independently before combining rules.</li>
+<li><strong>Demo:</strong> observe live demo behavior for long enough to cover your intended session and volatility conditions.</li>
+<li><strong>Live decision:</strong> only after the above, decide yourself whether any small-size live test is acceptable. No profitability or safety guarantee is made.</li>
+</ol>
+<h2>10. Validation boundary for this download</h2>
+<p>Static source checks and the React/TypeScript test/build pipeline have been run in the workspace. They check catalogue coverage, source structure, call arity, order-gate source safeguards, and existing web behavior. A secondary C++-grammar syntax screen is not an MQL5 compiler.</p>
+<p><strong>Not performed here:</strong> MetaEditor compilation, EX5 generation, MetaTrader attachment, Strategy Tester execution, demo-order verification, real-order verification, or profitability validation. Those remain required user-side steps.</p>
+<h2>11. All 72 catalogue rows</h2>
+<p>The CSV is the authoritative machine-readable status sheet. <code>IMPLEMENTED_RESEARCH_DRAFT</code> means source is present but OFF by default and uncompiled/untested in MetaTrader; it does not mean ready or profitable.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">ID</th>
+<th>Rule</th>
+<th>Timeframes</th>
+<th>Source type</th>
+<th>MQ5 status</th>
+<th>Reason / research note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">01</td>
+<td>European morning</td>
+<td>1H</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Validated London/New York session clocks and executable session model are not ported. Catalogue note: Requires validated London/New York clocks, DST transitions, weekday calendar, and executable bid/ask fills.</td>
+</tr>
+<tr>
+<td style="text-align: right;">02</td>
+<td>US session</td>
+<td>1H</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Validated New York session clocks and executable session model are not ported. Catalogue note: Requires validated New York session clocks and historical execution assumptions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">03</td>
+<td>Tokyo fix reversal</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Tokyo fixing calendar, DST and rollover inputs are not ported. Catalogue note: Requires Tokyo fixing calendar, session boundaries, DST handling, and rollover data.</td>
+</tr>
+<tr>
+<td style="text-align: right;">04</td>
+<td>European fix reversal</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>ECB/London fixing calendars and session-state inputs are not ported. Catalogue note: Requires historical/current ECB and London fix calendars plus validated session clocks.</td>
+</tr>
+<tr>
+<td style="text-align: right;">05</td>
+<td>Month-end London reversal</td>
+<td>1M 5M 15M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Official month-end fixing calendar and event-state inputs are not ported. Catalogue note: Requires the official fix timestamp, month-end fixing calendar, and h-specific variants.</td>
+</tr>
+<tr>
+<td style="text-align: right;">06</td>
+<td>Large move into the London fix</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>London fixing calendar and next-quote event data are not ported. Catalogue note: Requires the London fixing calendar and next-quote execution data; only 56 secondary EUR/USD observations are reported.</td>
+</tr>
+<tr>
+<td style="text-align: right;">07</td>
+<td>London breakout</td>
+<td>15M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Validated London range calendar and next-bar order state are not ported. Catalogue note: Requires a validated London date/session calendar and next-bar order handling.</td>
+</tr>
+<tr>
+<td style="text-align: right;">08</td>
+<td>European range with a buffer</td>
+<td>5M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Validated fixed-GMT range calendar and persistence state are not ported. Catalogue note: Requires fixed-GMT range alignment and two-bar persistence state.</td>
+</tr>
+<tr>
+<td style="text-align: right;">09</td>
+<td>London retest</td>
+<td>5M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Frozen London ranges and stateful retest tracking are not ported. Catalogue note: Requires frozen London ranges and stateful retest/cancellation tracking.</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td>Failed London breakout</td>
+<td>5M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Frozen London ranges and failed-break state are not ported. Catalogue note: Requires frozen London ranges and failed-break state.</td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td>New York opening range</td>
+<td>5M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>New York range calendar and announcement segmentation are not ported. Catalogue note: Requires New York range alignment and an announcement calendar for segmented results.</td>
+</tr>
+<tr>
+<td style="text-align: right;">12</td>
+<td>London opening impulse</td>
+<td>15M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>London impulse calendar and timed order state are not ported. Catalogue note: Requires London opening-range alignment and a timed exit calendar.</td>
+</tr>
+<tr>
+<td style="text-align: right;">13</td>
+<td>Repeated support or resistance</td>
+<td>1M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: confirmed-swing selection and “first new test” state are explicit research choices, not a verified dealer-level model.</td>
+</tr>
+<tr>
+<td style="text-align: right;">14</td>
+<td>Round-number rejection</td>
+<td>5M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td>Round-number continuation</td>
+<td>5M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">16</td>
+<td>Prior session high or low</td>
+<td>15M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Complete prior-session aggregation and holiday/DST validation are not ported. Catalogue note: Requires complete prior-session aggregation and holiday/DST validation.</td>
+</tr>
+<tr>
+<td style="text-align: right;">17</td>
+<td>Pivot support or resistance</td>
+<td>15M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Validated prior-session pivots and calendar inputs are not ported. Catalogue note: Requires a validated prior complete session and fixed pivot calculations.</td>
+</tr>
+<tr>
+<td style="text-align: right;">18</td>
+<td>Pivot breakout</td>
+<td>30M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Validated prior-session pivots and first-signal state are not ported. Catalogue note: Requires prior-session pivots and first-signal-per-session state.</td>
+</tr>
+<tr>
+<td style="text-align: right;">19</td>
+<td>EMA crossover</td>
+<td>15M 1H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td>Price and a rising average</td>
+<td>1H 4H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">21</td>
+<td>Directional movement</td>
+<td>30M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: Wilder smoothing and platform-specific DI/ADX initialization must be validated against the chosen data platform.</td>
+</tr>
+<tr>
+<td style="text-align: right;">22</td>
+<td>Supertrend flip</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: Supertrend initialization and flip conventions can differ by platform.</td>
+</tr>
+<tr>
+<td style="text-align: right;">23</td>
+<td>Parabolic SAR reversal</td>
+<td>30M 2H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong>; <strong>H2 blocked</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: SAR initialization and H2 data alignment require platform validation; Biquote does not provide H2.</td>
+</tr>
+<tr>
+<td style="text-align: right;">24</td>
+<td>Ichimoku cloud breakout</td>
+<td>1H 4H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: this implementation uses an unshifted current-bar cloud to prevent look-ahead; compare with platform-specific Ichimoku plotting.</td>
+</tr>
+<tr>
+<td style="text-align: right;">25</td>
+<td>Five-minute Momo</td>
+<td>5M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Resting triggers, partial fills and trailing order state are not ported. Catalogue note: Definition encoded; resting trigger orders, unfilled-trigger expiry, partial fills, and trailing exits require a dedicated order-state engine.</td>
+</tr>
+<tr>
+<td style="text-align: right;">26</td>
+<td>MACD signal cross</td>
+<td>15M 1H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">27</td>
+<td>Rate-of-change momentum</td>
+<td>30M 2H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong>; <strong>H2 blocked</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric M30 implementation; H2 is definition-only until a validated H2 series is supplied.</td>
+</tr>
+<tr>
+<td style="text-align: right;">28</td>
+<td>Moving Momentum</td>
+<td>15M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">29</td>
+<td>CCI correction</td>
+<td>5M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Requires synchronized completed H1 and M5 series. Each M5 close may use only an H1 bar that has already closed and is less than one H1 interval old. Synchronization: M5+H1; minimum 21 completed H1 bars; 13-bar base alignment window; exact causal alignment required.</td>
+</tr>
+<tr>
+<td style="text-align: right;">30</td>
+<td>Higher-timeframe pullback</td>
+<td>15M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Requires synchronized completed H4 and M15 series. Each M15 close may use only an H4 bar that has already closed and is less than one H4 interval old; no future H4 candles may be used. Synchronization: M15+H4; minimum 51 completed H4 bars; 2-bar base alignment window; exact causal alignment required.</td>
+</tr>
+<tr>
+<td style="text-align: right;">31</td>
+<td>Donchian breakout</td>
+<td>15M 1H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">32</td>
+<td>Bollinger squeeze</td>
+<td>15M 30M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: percentile interpolation and the six-bar watch state are explicit research choices.</td>
+</tr>
+<tr>
+<td style="text-align: right;">33</td>
+<td>Keltner breakout</td>
+<td>30M 1H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">34</td>
+<td>Bollinger inside Keltner</td>
+<td>5M 15M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: containment and release-bar alignment are implemented as a explicit three-prior-bar test.</td>
+</tr>
+<tr>
+<td style="text-align: right;">35</td>
+<td>Narrowest of seven bars</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: the three-bar breakout watch is evaluated from frozen NR7 candidates.</td>
+</tr>
+<tr>
+<td style="text-align: right;">36</td>
+<td>ATR expansion</td>
+<td>5M 30M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">37</td>
+<td>Bollinger re-entry</td>
+<td>5M 15M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">38</td>
+<td>RSI recovery</td>
+<td>15M 30M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">39</td>
+<td>Connors-style RSI(2)</td>
+<td>30M 1H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">40</td>
+<td>Slow stochastic reversal</td>
+<td>5M 15M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">41</td>
+<td>RSI divergence</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: two-bar confirmed swing detection and latest-pivot selection are explicit; compare with the chosen charting platform.</td>
+</tr>
+<tr>
+<td style="text-align: right;">42</td>
+<td>Distance from a rolling mean</td>
+<td>5M 30M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">43</td>
+<td>Engulfing reversal</td>
+<td>15M 4H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">44</td>
+<td>Hammer or shooting star</td>
+<td>5M 15M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">45</td>
+<td>Inside-bar continuation</td>
+<td>15M 1H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">46</td>
+<td>Outside-bar reversal</td>
+<td>5M 30M</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">47</td>
+<td>Three-bar star reversal</td>
+<td>30M 2H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong>; <strong>H2 blocked</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric M30 implementation; H2 is definition-only until a validated H2 series is supplied.</td>
+</tr>
+<tr>
+<td style="text-align: right;">48</td>
+<td>Doji at a recent extreme</td>
+<td>15M 1H</td>
+<td>numeric / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Numeric research implementation; validate parameters and fills before drawing conclusions.</td>
+</tr>
+<tr>
+<td style="text-align: right;">49</td>
+<td>Double bottom or top</td>
+<td>5M 30M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: alternating confirmed pivots and the six-bar break window are explicit research choices; the cited M5 study found profits too small for costs.</td>
+</tr>
+<tr>
+<td style="text-align: right;">50</td>
+<td>Head and shoulders</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: confirmed alternating pivots and linear neckline interpolation are research implementations, not visual pattern recognition.</td>
+</tr>
+<tr>
+<td style="text-align: right;">51</td>
+<td>Ascending or descending triangle</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: latest-four-pivot selection and trend-line tolerances are explicit research choices.</td>
+</tr>
+<tr>
+<td style="text-align: right;">52</td>
+<td>Symmetrical triangle</td>
+<td>30M 2H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong>; <strong>H2 blocked</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: pivot selection and line-intersection tests are explicit; H2 is not supplied by Biquote.</td>
+</tr>
+<tr>
+<td style="text-align: right;">53</td>
+<td>Flag continuation</td>
+<td>5M 15M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: impulse/pullback alignment and drift measurement are explicit numerical interpretations of a visual pattern.</td>
+</tr>
+<tr>
+<td style="text-align: right;">54</td>
+<td>AB = CD reversal</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: confirmed pivot ratios are numerical examples, not a verified harmonic-pattern classifier.</td>
+</tr>
+<tr>
+<td style="text-align: right;">55</td>
+<td>Break of structure</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: confirmed swing structure and one-break-per-level state require validation against the chosen platform.</td>
+</tr>
+<tr>
+<td style="text-align: right;">56</td>
+<td>Change of character</td>
+<td>5M 15M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: confirmed swing ordering and structure freeze are explicit research choices.</td>
+</tr>
+<tr>
+<td style="text-align: right;">57</td>
+<td>Liquidity sweep</td>
+<td>1M 5M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: visible price rejection only; candles cannot establish who placed an order or why.</td>
+</tr>
+<tr>
+<td style="text-align: right;">58</td>
+<td>Fair value gap retest</td>
+<td>5M 15M</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: three-candle gap detection and first-touch state are explicit; this is not evidence of institutional order intent.</td>
+</tr>
+<tr>
+<td style="text-align: right;">59</td>
+<td>Order block retest</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: order-block labels are visible-price constructs, not proof of order intent; break/retest state is explicitly approximated.</td>
+</tr>
+<tr>
+<td style="text-align: right;">60</td>
+<td>Midpoint pullback</td>
+<td>15M 1H</td>
+<td>approximation / available</td>
+<td><strong>Draft ported; OFF by default</strong></td>
+<td>Uncompiled research port; MetaEditor, Strategy Tester and demo validation required. Approximation: completed-swing selection and midpoint retest state are explicit research choices.</td>
+</tr>
+<tr>
+<td style="text-align: right;">61</td>
+<td>Nonfarm payroll inside bar</td>
+<td>15M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Actual payroll timestamps and event-specific order state are not ported. Catalogue note: Requires the actual payroll release timestamp, release-bar alignment, and event-specific order state.</td>
+</tr>
+<tr>
+<td style="text-align: right;">62</td>
+<td>Payroll V reversal</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Actual payroll timestamps and pre-news snapshots are not ported. Catalogue note: Requires the actual payroll release timestamp and pre-news ATR/price snapshot.</td>
+</tr>
+<tr>
+<td style="text-align: right;">63</td>
+<td>US inflation surprise</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>First-release CPI vintages and forecast inputs are not ported. Catalogue note: Requires first-release core/headline CPI values and the contemporaneous pre-release median forecast; revisions must not leak into the signal.</td>
+</tr>
+<tr>
+<td style="text-align: right;">64</td>
+<td>Euro area inflation surprise</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>First-flash HICP vintages and forecast inputs are not ported. Catalogue note: Requires first-flash headline/core HICP values, forecasts, and actual release timestamps.</td>
+</tr>
+<tr>
+<td style="text-align: right;">65</td>
+<td>ECB decision or press conference</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Synchronized yield/OIS and ECB event-calendar inputs are not ported. Catalogue note: Requires synchronized two-year euro OIS quotes, ECB event calendars, and press-conference cutoffs.</td>
+</tr>
+<tr>
+<td style="text-align: right;">66</td>
+<td>Federal Reserve decision</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Live US yields and Federal Reserve event-calendar inputs are not ported. Catalogue note: Requires live US two-year yields, FOMC statement/press-conference timestamps, and synchronized event data.</td>
+</tr>
+<tr>
+<td style="text-align: right;">67</td>
+<td>Session VWAP pullback</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>True traded-size VWAP inputs are not available; tick volume is not substituted. Catalogue note: True traded-size VWAP is unavailable from Biquote; tick volume is not aggregate euro volume. A tick-weighted variant must be labeled separately.</td>
+</tr>
+<tr>
+<td style="text-align: right;">68</td>
+<td>Tick volume breakout</td>
+<td>5M 15M</td>
+<td>definition / conditional</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Aligned 20-day tick-volume calendar history is not ported. Catalogue note: Requires at least 20 prior London trading dates of aligned tick-volume history and a validated local-bar calendar.</td>
+</tr>
+<tr>
+<td style="text-align: right;">69</td>
+<td>Signed trade flow</td>
+<td>1M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Observed buyer/seller-initiated flow is not available; tick volume is not substituted. Catalogue note: Requires a venue feed with observed buyer/seller-initiated trade direction and EUR volume; Biquote tick volume cannot supply it.</td>
+</tr>
+<tr>
+<td style="text-align: right;">70</td>
+<td>Order-book imbalance</td>
+<td>1M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Timestamped best-three-level order-book depth is not available. Catalogue note: Requires timestamped best-three-level bid/ask depth and latency/disappearing-quote simulation; Biquote does not provide depth.</td>
+</tr>
+<tr>
+<td style="text-align: right;">71</td>
+<td>Flow-confirmed breakout</td>
+<td>1M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Synchronized signed-flow and order-book depth inputs are not available. Catalogue note: Requires synchronized signed flow and order-book depth from one venue; neither is available from Biquote.</td>
+</tr>
+<tr>
+<td style="text-align: right;">72</td>
+<td>Cost-filtered return forecast</td>
+<td>5M</td>
+<td>definition / missing</td>
+<td><strong>FORCED DISABLED</strong></td>
+<td>Leakage-safe cost/training history and rolling forecast state are not ported. Catalogue note: Requires 60 completed sessions of training outcomes, a leakage-safe rolling linear model, and historical cost estimates; no forecast is inferred from the current candle alone.</td>
+</tr>
+</tbody>
+</table></main>
+<footer>Source-only research delivery. MetaEditor compilation, MetaTrader testing and profitability are not verified.</footer>
+</body>
+</html>
